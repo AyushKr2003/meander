@@ -4,6 +4,34 @@ What changed in each version of Meander, newest first. Versions are the ones in 
 
 Meander's version is the Serpantinum release it is built on plus a port revision: `2.4.2-1` is the first Meander release on Serpantinum 2.4.2, `2.4.2-2` a Meander-only change on the same base, and `2.4.3-1` the first release after merging Serpantinum 2.4.3. `upstream.json` holds the exact upstream commit; `meander upstream` shows how far behind Serpantinum's latest release and master it is.
 
+## 2.4.2-14 - 2026-11-13
+
+Upstream base: Serpantinum v2.4.2 +10 commits (`246061b`), plus the UI from Serpantinum 2.5.1 up to `8814d910` listed below (selected commits, not the whole release; `docs/parity.md` lists what was left out).
+
+### Added
+- **dashboard**: the calendar is now Serpantinum 2.5's dashboard attached to the bar: spring reveal, a curved scrolling hourly strip on the current hour, a larger animated sun arc and a liquid glass day selection that slides between forecast days. Omarchy's clock, weather and world clock hotkeys open it
+- **dashboard**: keyboard navigation: h j k l move the focus ring (the arrows still flip the month and weather day), Tab walks the controls, Enter or Space clicks, Ctrl+Tab goes to the next panel; opened from the keyboard (`meander keys open calendar`) it holds the keyboard
+- **settings**: General -> Calendar picks the dashboard (default) or the classic calendar popout
+- **surfaces**: attached surfaces are drawn as one shape: the bar, dashboard, launcher, clipboard, dock, tray menus, OSD, music popout and quick actions merge with smooth fillets, and liquid glass and blur run across the joins
+- **animations**: spring reveal for the launcher, clipboard, dock, tray menu and side music popout
+- **tray**: the menu glides between tray icons, submenus animate open and closed and slide as one panel between siblings
+- **desktop widgets**: Timer, Stopwatch and Pomodoro widgets, desk clock and system monitor presets (three per row), a font option for the text widget; the widget editor is split into modules (`widgets/redactor/`) and previews no longer take keyboard input
+- **notifications**: illustrated weather and government warning cards with a Weather settings tab and a quiet hours range slider, using Omarchy's weather location
+- **notifications**: illustrated battery cards; Omarchy's own low battery warning shows as the low battery card
+- **lyrics**: "hide text" hides all lyrics status text
+- **bar**: the visualiser has an "Only while playing" option (Settings > Bar > Modules > Visualizer): it hides and releases cava unless a player is playing
+
+### Changed
+- **settings**: the time format setting moved from the time widget card to General
+- **backend**: `meander-core notify` sends notifications (Serpantinum's `serpantinum-core notify`) through `notify-send`
+
+### Fixed
+- **bar**: the centred clock stays at the screen centre when the system panel opens; no binding loop in the left face
+- **tray**: menu separators collapse, submenus are pixel aligned without a seam, and attached submenus stay inside their parent's side
+- **music**: the audio toggle stays on the same line as its label
+- **settings**: clicked sidebar items no longer keep a faint hover highlight until their group collapses
+- **bar**: no warning from third-party bar widgets about a function Omarchy removed
+
 ## 2.4.2-13 - 2026-11-08
 
 Upstream base: unchanged (Serpantinum v2.4.2 +10 commits, `246061b`).

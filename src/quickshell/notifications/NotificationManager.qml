@@ -586,6 +586,10 @@ Item {
             let summaryText = n.summary !== "" ? n.summary : "No Title";
             let bodyText = n.body !== "" ? n.body : "";
             let imageVal = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
+            // Omarchy's battery service warns (omarchy-battery-low, icon
+            // battery-caution) instead of SysNotif: give it upstream's
+            // illustrated low-battery card (types/Battery.qml).
+            if (imageVal === "battery-caution") imageVal = "battery-kind-low";
 
             // What the icon slot needs to choose as Omarchy does (NotifIcons):
             // the sender's raw image, its desktop-entry hint, the glyph hint.

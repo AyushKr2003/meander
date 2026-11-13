@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "widgets"
+import "notifications/weather"
+import "notifications/battery"
 
 // Meander -- entry point of the `meander.bar` Omarchy bar plugin.
 //
@@ -25,7 +27,7 @@ Item {
     property var shell: null
     property var manifest: null
 
-    readonly property string version: manifest && manifest.version ? manifest.version : "2.4.2-13"
+    readonly property string version: manifest && manifest.version ? manifest.version : "2.4.2-14"
 
     // Created first thing, so the notification server (when Meander owns it,
     // see OmarchyHost.fileOwns) is on the bus before the rest of the bar has
@@ -95,6 +97,9 @@ Item {
     // as open only while its popout shows its own tab: SUPER+CTRL+B over the
     // Wi-Fi tab then switches to Bluetooth instead of closing the panel.
     function shows(t) {
+        // The calendar is its own bar-attached window (Dashboard) since 2.5.0,
+        // not a Main popout.
+        if (t && t[0] === "calendar" && !DashboardController.classic) return DashboardController.isVisible;
         if (!t || !mainWindow || mainWindow.activeWidget !== t[0]) return false;
         let tab = t[1] ? mainWindow.activeTab() : "";
         return tab === "" || tab === t[1];
@@ -288,6 +293,7 @@ Item {
 
     Launcher {}
     Clipboard {}
+    Dashboard {}
 
     Loader {
         active: OmarchyHost.ownsPolkit
@@ -333,6 +339,8 @@ Item {
         // Battery warnings stay Omarchy's unless omarchy.batteryAlerts is on
         // (SysNotif checks the setting itself).
         SysNotif.checkBattery();
+        WeatherAlerts.isQuietNow();
+        GovAlerts.refresh();
         PluginWidgets.closeMeanderPopout = function() {
             if (mainWindow && mainWindow.activeWidget !== "hidden") mainWindow.runCommand("close", "", "");
         };

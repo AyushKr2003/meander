@@ -16,6 +16,7 @@
 #   themes
 #   system can-hibernate|fingerprint
 #   clipboard list|decode|copy|pin|delete|wipe ... [--cache-dir DIR]
+#   notify [--app A] [--icon I] [--urgency U] [--action A] -- TITLE [BODY]
 
 set -uo pipefail
 
@@ -25,7 +26,7 @@ CORE="$ROOT/src/scripts/core"
 PY=(python3 -I)
 
 usage() {
-    sed -n '2,18p' "$SELF" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "$SELF" | sed 's/^# \{0,1\}//'
 }
 
 # ---------------------------------------------------------------- brightness
@@ -163,6 +164,31 @@ cmd_system() {
 
 cmd="${1:-}"
 [[ -n $cmd ]] && shift
+# -------------------------------------------------------------------- notify
+# Upstream's `serpantinum-core notify` talks D-Bus itself; here notify-send
+# does, so the notification reaches whichever server owns the bus name
+# (Meander's once it took notifications over, else Omarchy's). With --action
+# it waits and prints the action id when the user picks it, as upstream does.
+cmd_notify() {
+    local args=() action=""
+    while (( $# )); do
+        case $1 in
+            --app) args+=(--app-name "$2"); shift 2 ;;
+            --icon) args+=(--icon "$2"); shift 2 ;;
+            --urgency) args+=(--urgency "$2"); shift 2 ;;
+            --action) action=$2; shift 2 ;;
+            --) shift; break ;;
+            *) break ;;
+        esac
+    done
+    (( $# )) || { usage; return 2; }
+    if [[ -n $action ]]; then
+        notify-send "${args[@]}" --wait --action="default=$action" -- "$@"
+    else
+        notify-send "${args[@]}" -- "$@"
+    fi
+}
+
 case "$cmd" in
     sysinfo) exec "${PY[@]}" "$CORE/sysinfo.py" "$@" ;;
     watch)
@@ -182,6 +208,7 @@ case "$cmd" in
     clipboard) exec "${PY[@]}" "$CORE/clipboard.py" "$@" ;;
     themes) exec "${PY[@]}" "$CORE/themes.py" "$@" ;;
     monitors) cmd_monitors ;;
+    notify) cmd_notify "$@" ;;
     system) cmd_system "$@" ;;
     quit) pkill -f "$CORE/screentime.py track" 2>/dev/null; exit 0 ;;
     -h|--help|help|"") usage ;;

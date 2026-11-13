@@ -170,6 +170,26 @@ PanelWindow {
                 return;
             }
 
+            // Meander: in classic mode the calendar is a popout again, so it
+            // falls through to the popout handling below.
+            if ((cmd === "calendar" || targetWidget === "calendar") && DashboardController.classic) {
+                DashboardController.hide();
+            } else if (cmd === "calendar" || targetWidget === "calendar") {
+                if (cmd === "close") {
+                    DashboardController.hide();
+                } else {
+                    LauncherController.hide();
+                    ClipboardController.hide();
+                    if (masterWindow.targetActive !== "hidden") switchWidget("hidden", "");
+                    if (cmd === "open") {
+                        DashboardController.show();
+                    } else {
+                        DashboardController.toggle();
+                    }
+                }
+                return;
+            }
+
             if (cmd === "network" && targetWidget === "airplane") {
                 let isAirplane = !Networking.wifiEnabled && !(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled);
                 if (isAirplane) {
@@ -192,6 +212,7 @@ PanelWindow {
             let effectivelyActive = masterWindow.targetActive;
 
             if (cmd === "close") {
+                DashboardController.hide();
                 if (typeof DockAppMenuController !== "undefined") {
                     DockAppMenuController.hide();
                 }
@@ -441,15 +462,31 @@ PanelWindow {
     // `meander keys open <panel>`: the popout opens with the cursor on.
     function openWithKeys(panel, arg) {
         if (activeWidget === panel) { keyNav.reset(true); return; }
+        if (panel === "calendar" && !DashboardController.classic && DashboardController.isVisible) {
+            DashboardController.keysRequested();
+            return;
+        }
         KeyNavState.pendingKeys = true;
         runCommand("open", panel, arg || "");
     }
-    function cyclePanel(d) {
-        let i = keyNavPanels.indexOf(currentActive);
+    function cyclePanel(d, from) {
+        let i = keyNavPanels.indexOf(from || currentActive);
         if (i < 0) i = d > 0 ? -1 : 0;
         let next = keyNavPanels[(i + d + keyNavPanels.length) % keyNavPanels.length];
         KeyNavState.pendingKeys = true;
+        // The calendar is the bar-attached dashboard unless Settings picks
+        // the classic popout: runCommand routes it.
+        if (next === "calendar" && !DashboardController.classic) {
+            runCommand("open", "calendar", "");
+            return;
+        }
+        if (from === "calendar") DashboardController.hide();
         switchWidget(next, "");
+    }
+    // Ctrl+Tab from the dashboard's keyboard cursor.
+    Connections {
+        target: DashboardController
+        function onCycleRequested(d) { masterWindow.cyclePanel(d, "calendar"); }
     }
 
     onScreenChanged: {
@@ -795,6 +832,7 @@ PanelWindow {
                 }
             }
         } else {
+            DashboardController.hide();
             masterWindow.isClosing = false;
             let targetScreen = resolveTargetScreen();
             if (targetScreen && masterWindow.screen !== targetScreen) {

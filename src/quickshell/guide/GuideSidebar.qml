@@ -23,6 +23,16 @@ Rectangle {
     readonly property color idleColor: ThemeBackend.subtext1
     readonly property color hoverFill: Qt.alpha(ThemeBackend.text, 0.06)
 
+    // Meander: after a click, Qt stops sending hover-leave to the sidebar's
+    // MouseAreas, so every clicked item kept containsMouse (and its hover fill)
+    // until its group collapsed. Only the item the pointer entered last is
+    // drawn as hovered. Upstream (Serpantinum) has the same code and bug.
+    property var hotArea: null
+    function trackHover(area) {
+        if (area.containsMouse) sidebar.hotArea = area;
+        else if (sidebar.hotArea === area) sidebar.hotArea = null;
+    }
+
     function itemRadius(h) {
         return Math.min(h / 2, ThemeBackend.borderRadius);
     }
@@ -195,8 +205,9 @@ Rectangle {
                             radius: sidebar.itemRadius(height)
                             property bool active: false
                             Component.onCompleted: active = Qt.binding(() => tabDelegate.hasSubtabs ? (sidebar.curTab === tabDelegate.tabIndex && !tabDelegate.isExpanded) : (sidebar.curTab === tabDelegate.tabIndex))
-                            readonly property color fg: active ? sidebar.activeColor : (headerMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
-                            color: (!active && headerMa.containsMouse && !headerHoverGlass.active) ? sidebar.hoverFill : "transparent"
+                            readonly property bool hot: headerMa.containsMouse && sidebar.hotArea === headerMa
+                            readonly property color fg: active ? sidebar.activeColor : (hot ? ThemeBackend.text : sidebar.idleColor)
+                            color: (!active && hot && !headerHoverGlass.active) ? sidebar.hoverFill : "transparent"
                             Behavior on color { ColorAnimation { duration: 90 } }
 
 
@@ -204,7 +215,7 @@ Rectangle {
                                 id: headerHoverGlass
                                 anchors.fill: parent
                                 radius: parent.radius
-                                allowed: headerMa.containsMouse && !header.active
+                                allowed: header.hot && !header.active
                                 tintColor: ThemeBackend.surface1
                                 tintAmount: 0.25
                                 press: headerMa.pressed ? 0.8 : 0.2
@@ -257,6 +268,7 @@ Rectangle {
                                 id: headerMa
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                onContainsMouseChanged: sidebar.trackHover(headerMa)
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     popup.closeSearch();
@@ -319,8 +331,9 @@ Rectangle {
                                             readonly property int parentIndex: tabDelegate.tabIndex
                                             property bool isCurrent: false
                                             Component.onCompleted: isCurrent = Qt.binding(() => sidebar.curTab === parentIndex && sidebar.expTab === parentIndex && sidebar.curSub === subIndex)
-                                            readonly property color fg: isCurrent ? sidebar.activeColor : (subMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
-                                            color: (!isCurrent && subMa.containsMouse && !subHoverGlass.active) ? sidebar.hoverFill : "transparent"
+                                            readonly property bool hot: subMa.containsMouse && sidebar.hotArea === subMa
+                                            readonly property color fg: isCurrent ? sidebar.activeColor : (hot ? ThemeBackend.text : sidebar.idleColor)
+                                            color: (!isCurrent && hot && !subHoverGlass.active) ? sidebar.hoverFill : "transparent"
                                             Behavior on color { ColorAnimation { duration: 90 } }
 
 
@@ -328,7 +341,7 @@ Rectangle {
                                                 id: subHoverGlass
                                                 anchors.fill: parent
                                                 radius: parent.radius
-                                                allowed: subMa.containsMouse && !sub.isCurrent
+                                                allowed: sub.hot && !sub.isCurrent
                                                 tintColor: ThemeBackend.surface1
                                                 tintAmount: 0.25
                                                 press: subMa.pressed ? 0.8 : 0.2
@@ -371,6 +384,7 @@ Rectangle {
                                                 id: subMa
                                                 anchors.fill: parent
                                                 hoverEnabled: true
+                                                onContainsMouseChanged: sidebar.trackHover(subMa)
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
                                                     popup.closeSearch();

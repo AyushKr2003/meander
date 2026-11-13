@@ -85,6 +85,18 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
                 "right": { anchor: "bottom-right", mr: 52, mb: 4 } 
             } 
         },
+        // Meander: the 2.4 calendar popout, kept as Settings -> General ->
+        // Calendar "Classic" (DashboardController.classic); upstream dropped
+        // it for the bar-attached Dashboard in 2.5.0.
+        "calendar": { 
+            w: 1360, h: 510, comp: "calendar/ClassicCalendarPopup.qml", 
+            pos: { 
+                "top": { anchor: "top-center", mt: 52 }, 
+                "bottom": { anchor: "bottom-center", mb: 52 }, 
+                "left": { anchor: "top-center", mt: 12 }, 
+                "right": { anchor: "top-center", mt: 12 } 
+            } 
+        },
         "volume": { 
             w: 410, h: 580, comp: "volume/VolumePopup.qml", 
             pos: { 
@@ -101,15 +113,6 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
                 "bottom": { anchor: "center" }, 
                 "left": { anchor: "center" }, 
                 "right": { anchor: "center" } 
-            } 
-        },
-        "calendar": { 
-            w: 1360, h: 510, comp: "calendar/CalendarPopup.qml", 
-            pos: { 
-                "top": { anchor: "top-center", mt: 52 }, 
-                "bottom": { anchor: "bottom-center", mb: 52 }, 
-                "left": { anchor: "top-center", mt: 12 }, 
-                "right": { anchor: "top-center", mt: 12 } 
             } 
         },
         "wallpaper": { 

@@ -147,7 +147,6 @@ BarFaceBase {
         _run: function(command) {
             if (command) Quickshell.execDetached(["bash", "-c", String(command)]);
         }
-        _setCenterHoverRevealSuppressed: function(value) {}
 
         // Not on PluginBarApi: KeyboardPanel and PopupCard ask for it before
         // falling back to barSize, which here is the widget's layout unit.
