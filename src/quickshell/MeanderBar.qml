@@ -28,7 +28,7 @@ Item {
     property var shell: null
     property var manifest: null
 
-    readonly property string version: manifest && manifest.version ? manifest.version : "2.7.4-1"
+    readonly property string version: manifest && manifest.version ? manifest.version : "2.7.4-2"
 
     // Created first thing, so the notification server (when Meander owns it,
     // see OmarchyHost.fileOwns) is on the bus before the rest of the bar has

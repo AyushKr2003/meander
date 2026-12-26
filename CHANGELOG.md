@@ -4,6 +4,11 @@ What changed in each version of Meander, newest first. Versions are the ones in 
 
 Meander's version is the Serpantinum release it is built on plus a port revision: `2.4.2-1` is the first Meander release on Serpantinum 2.4.2, `2.4.2-2` a Meander-only change on the same base, and `2.4.3-1` the first release after merging Serpantinum 2.4.3. `upstream.json` holds the exact upstream commit; `meander upstream` shows how far behind Serpantinum's latest release and master it is.
 
+## 2.7.4-2 - 2026-12-26
+
+### Added
+- **calendar**: the classic popout follows the Christmas preset like the dashboard does: garland, lights and snow, a Santa hat on the clock, and festive colours for today, the current hour and the month buttons
+
 ## 2.7.4-1 - 2026-12-26
 
 Upstream base: Serpantinum v2.7.4 +76 commits (`d458d5e`), the whole interface (2.4.2-14 had only selected 2.5.1 changes). `docs/parity.md` lists what is left out.
