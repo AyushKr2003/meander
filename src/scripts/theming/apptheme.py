@@ -21,6 +21,18 @@ MARK_DISABLED = "meander-disabled: "
 HEADER_RE = re.compile(r"^\[(.*)\]\s*(?:[#;].*)?$")
 STATE_VERSION = 1
 MATUGEN_TIMEOUT = 60
+TERMINAL_FALLBACKS = {
+    "term_green": "primary",
+    "term_yellow": "tertiary",
+    "term_blue": "secondary",
+    "term_magenta": "primary_container",
+    "term_cyan": "secondary_container",
+    "term_bright_green": "primary_fixed",
+    "term_bright_yellow": "tertiary_fixed",
+    "term_bright_blue": "secondary_fixed",
+    "term_bright_magenta": "inverse_primary",
+    "term_bright_cyan": "tertiary_container",
+}
 EXTRA_BIN_DIRS = (
     "~/.local/bin",
     "~/.nix-profile/bin",
@@ -55,6 +67,14 @@ class Context:
         qs_state = os.environ.get("QS_STATE_DIR", "")
         self.state_dir = Path(qs_state) if qs_state and os.path.isabs(qs_state) else self.state_home / "meander"
         self.work = self.state_dir / "matugen"
+        qs_run = os.environ.get("QS_RUN_DIR", "")
+        xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+        if qs_run and os.path.isabs(qs_run):
+            self.run_work = Path(qs_run) / "matugen"
+        elif xdg_runtime and os.path.isabs(xdg_runtime):
+            self.run_work = Path(xdg_runtime) / "meander" / "matugen"
+        else:
+            self.run_work = self.work
         self.palette = self.work / "palette.json"
         self.state_file = self.work / "apps-state.json"
         settings = os.environ.get("QS_SETTINGS", "")
@@ -131,10 +151,16 @@ def file_hash(path):
         return None
 
 
-def atomic_write(path, data, follow_symlink=False):
+def atomic_write(path, data, follow_symlink=False, sync=True):
     path = Path(path)
     if follow_symlink and path.is_symlink():
         path = Path(os.path.realpath(path))
+    if not path.is_symlink() and path.is_file():
+        try:
+            if path.read_bytes() == data:
+                return False
+        except OSError:
+            pass
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = None
     try:
@@ -145,8 +171,9 @@ def atomic_write(path, data, follow_symlink=False):
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
+            if sync:
+                handle.flush()
+                os.fsync(handle.fileno())
         if mode is not None:
             os.chmod(tmp, mode)
         else:
@@ -158,6 +185,7 @@ def atomic_write(path, data, follow_symlink=False):
         except OSError:
             pass
         raise
+    return True
 
 
 def search_path():
@@ -989,6 +1017,15 @@ def apply_gsettings(ctx, spec, mode, record):
     return code == 0, None
 
 
+def sync_color_scheme(mode):
+    if not which("gsettings"):
+        return
+    value = "'prefer-dark'" if mode == "dark" else "'default'"
+    code, current = run_quiet(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])
+    if code == 0 and current != value:
+        run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", value])
+
+
 def undo_gsettings(saved):
     if not which("gsettings"):
         return False
@@ -1007,7 +1044,18 @@ def toml_str(value):
     return json.dumps(str(value), ensure_ascii=False)
 
 
-def render(ctx, jobs, stage):
+def render_palette(ctx, palette):
+    colors = palette["colors"]
+    missing = {k: colors[v] for k, v in TERMINAL_FALLBACKS.items() if k not in colors and v in colors}
+    if not missing:
+        return ctx.palette
+    path = ctx.run_work / "render-palette.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(path, json.dumps(dict(palette, colors=dict(colors, **missing))).encode(), sync=False)
+    return path
+
+
+def render(ctx, jobs, stage, palette):
     if not jobs:
         return {}
     if stage.exists():
@@ -1023,7 +1071,7 @@ def render(ctx, jobs, stage):
     config_path.write_text("\n".join(config), encoding="utf-8")
     try:
         proc = subprocess.run(
-            [ctx.matugen, "-c", str(config_path), "json", str(ctx.palette)],
+            [ctx.matugen, "-c", str(config_path), "json", str(palette)],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=MATUGEN_TIMEOUT,
@@ -1039,7 +1087,7 @@ def render(ctx, jobs, stage):
     app_ids = sorted({j["app"] for j in jobs})
     if code != 0 and len(app_ids) > 1:
         for app_id in app_ids:
-            errors.update(render(ctx, [j for j in jobs if j["app"] == app_id], stage / ("isolate-" + app_id)))
+            errors.update(render(ctx, [j for j in jobs if j["app"] == app_id], stage / ("isolate-" + app_id), palette))
         return errors
     if code != 0:
         errors[jobs[0]["app"]] = summarize_error(message)
@@ -1115,8 +1163,8 @@ def undo_record(record):
 
 class Lock:
     def __init__(self, ctx):
-        ctx.work.mkdir(parents=True, exist_ok=True)
-        self.path = ctx.work / "apptheme.lock"
+        ctx.run_work.mkdir(parents=True, exist_ok=True)
+        self.path = ctx.run_work / "apptheme.lock"
 
     def __enter__(self):
         self.handle = open(self.path, "w")
@@ -1141,12 +1189,12 @@ def palette_mode(ctx, explicit):
     return mode if mode in ("dark", "light") else "dark"
 
 
-def apply(ctx, enabled_override=None, mode=None, force=False, only=None):
+def apply(ctx, enabled_override=None, mode=None, force=False, only=None, color_scheme=False):
     with Lock(ctx):
-        return _apply(ctx, enabled_override, mode, force, only)
+        return _apply(ctx, enabled_override, mode, force, only, color_scheme)
 
 
-def _apply(ctx, enabled_override, mode, force, only):
+def _apply(ctx, enabled_override, mode, force, only, color_scheme=False):
     apps = load_apps(ctx)
     enabled = enabled_ids(ctx, apps, enabled_override)
     state = load_state(ctx)
@@ -1178,8 +1226,10 @@ def _apply(ctx, enabled_override, mode, force, only):
             continue
         if installed(ctx, app):
             targets.append(app)
+    if color_scheme and not any(app.id == "gtk" for app in targets):
+        sync_color_scheme(mode)
     jobs, plans = [], {}
-    stage = ctx.work / "stage"
+    stage = ctx.run_work / "stage"
     for app in targets:
         try:
             outputs = []
@@ -1210,7 +1260,7 @@ def _apply(ctx, enabled_override, mode, force, only):
             jobs.append(job)
             plans[app.id]["jobs"].append(job)
     try:
-        errors = render(ctx, jobs, stage) if jobs else {}
+        errors = render(ctx, jobs, stage, render_palette(ctx, palette)) if jobs else {}
     except AppError as exc:
         errors = {job["app"]: str(exc) for job in jobs}
     for app in targets:
@@ -1230,7 +1280,7 @@ def _apply(ctx, enabled_override, mode, force, only):
             dest = job["dest"]
             try:
                 if dest.is_symlink() or file_hash(dest) != sha(data):
-                    atomic_write(dest, data)
+                    atomic_write(dest, data, sync=False)
                     changed = True
             except OSError as exc:
                 write_error = ctx.tilde(dest) + ": " + (exc.strerror or str(exc))
@@ -1277,7 +1327,10 @@ def _apply(ctx, enabled_override, mode, force, only):
     for app_id in list(state["results"]):
         if app_id not in enabled and not (only and app_id not in only):
             state["results"].pop(app_id)
-    state["results"].update(results)
+    state["results"].update({
+        k: {fk: fv for fk, fv in v.items() if fk != "changed"}
+        for k, v in results.items()
+    })
     save_state(ctx, state)
     return {"ok": all(r.get("ok") for r in results.values()), "mode": mode, "apps": results}
 
@@ -1406,6 +1459,7 @@ def main(argv=None):
     p_apply.add_argument("--mode", choices=["dark", "light"])
     p_apply.add_argument("--force", action="store_true")
     p_apply.add_argument("--only")
+    p_apply.add_argument("--sync-color-scheme", action="store_true")
     p_undo = sub.add_parser("undo")
     p_undo.add_argument("ids", nargs="+")
     p_custom = sub.add_parser("customize")
@@ -1420,7 +1474,7 @@ def main(argv=None):
         elif args.cmd == "apply":
             enabled = None if args.enabled is None else [i for i in args.enabled.split(",") if i]
             only = None if not args.only else set(args.only.split(","))
-            result = apply(ctx, enabled, args.mode, args.force, only)
+            result = apply(ctx, enabled, args.mode, args.force, only, args.sync_color_scheme)
         elif args.cmd == "undo":
             result = undo(ctx, args.ids)
         elif args.cmd == "customize":

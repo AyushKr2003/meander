@@ -2,23 +2,28 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Polkit
-import "."
+import "../"
 
 Item {
     id: root
 
-    PolkitAgent {
-        id: agent
-
-        onAuthenticationRequestStarted: {
-            root.errorMessage = "";
-            root.requestStarted();
+    // Meander: a process can register one agent, and this one is Omarchy's
+    // until `meander enable` hands polkit over (OmarchyHost).
+    LazyLoader {
+        id: agentLoader
+        active: OmarchyHost.ownsPolkit
+        component: PolkitAgent {
+            onAuthenticationRequestStarted: {
+                root.errorMessage = "";
+                root.requestStarted();
+            }
         }
     }
+    readonly property var agent: agentLoader.item
 
-    readonly property bool isActive: agent.isActive
-    readonly property bool isRegistered: agent.isRegistered
-    readonly property var flow: agent.flow
+    readonly property bool isActive: agent ? agent.isActive : false
+    readonly property bool isRegistered: agent ? agent.isRegistered : false
+    readonly property var flow: agent ? agent.flow : null
     property string errorMessage: ""
 
     signal requestStarted()
@@ -27,26 +32,26 @@ Item {
     signal authenticationSucceeded()
 
     function submit(response) {
-        if (agent.flow && typeof agent.flow.submit === "function") {
+        if (root.flow && typeof agent.flow.submit === "function") {
             agent.flow.submit(response);
         }
     }
 
     function cancel() {
-        if (agent.flow && typeof agent.flow.cancelAuthenticationRequest === "function") {
+        if (root.flow && typeof agent.flow.cancelAuthenticationRequest === "function") {
             agent.flow.cancelAuthenticationRequest();
         }
         root.errorMessage = "";
     }
 
     Connections {
-        target: agent.flow
+        target: root.flow
 
         function onAuthenticationFailed() {
             if (agent.flow && agent.flow.supplementaryMessage) {
                 root.errorMessage = agent.flow.supplementaryMessage;
             } else {
-                root.errorMessage = typeof I18n !== "undefined" ? I18n.t("polkit.error_failed") : "Authentication failed. Please try again.";
+                root.errorMessage = I18n.t("polkit.error_failed");
             }
             root.authenticationFailed();
         }

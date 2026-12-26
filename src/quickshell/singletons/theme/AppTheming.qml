@@ -16,11 +16,12 @@ Item {
     property bool _applyPending: false
     property bool _forcePending: false
     property bool _listPending: false
+    property bool _colorSchemePending: false
     property string _pendingEnabled: ""
 
-    readonly property string scriptPath: ((typeof Caching !== "undefined" && Caching.meanderDir) ? Caching.meanderDir : (Quickshell.env("HOME") + "/.local/share/meander/src")) + "/scripts/theming/apptheme.py"
+    readonly property string scriptPath: (Caching.meanderDir || (Caching.dataDir + "/current/src")) + "/scripts/theming/apptheme.py"
     readonly property var processEnv: ({
-        "QS_STATE_DIR": (typeof Caching !== "undefined" && Caching.stateDir) ? Caching.stateDir : (Quickshell.env("HOME") + "/.local/state/meander"),
+        "QS_STATE_DIR": Caching.stateDir,
         "QS_SETTINGS": Config.settingsJsonPath
     })
 
@@ -32,6 +33,10 @@ Item {
             if (apps[i].enabled) out.push(apps[i].id);
         }
         return out;
+    }
+
+    function requestColorSchemeSync() {
+        _colorSchemePending = true;
     }
 
     function apply(force) {
@@ -52,6 +57,10 @@ Item {
         if (_forcePending) {
             cmd.push("--force");
             _forcePending = false;
+        }
+        if (_colorSchemePending) {
+            cmd.push("--sync-color-scheme");
+            _colorSchemePending = false;
         }
         _applyPending = false;
         applyProcess.command = cmd;
@@ -80,12 +89,13 @@ Item {
         let theme = Config.getSetting("theme", {});
         theme.apps = enabled;
         Config.setSetting("theme", theme);
+        Config.flushWrite();
         _pendingEnabled = enabled.length > 0 ? enabled.join(",") : "-";
         apply(false);
     }
 
     function openFolder(path) {
-        Quickshell.execDetached(["bash", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "_", path || userDir]);
+        AppMatcher.execDetached(["bash", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "_", path || userDir]);
     }
 
     function _runAction(kind, args) {
@@ -112,7 +122,7 @@ Item {
             id: applyOut
             onStreamFinished: {
                 let result = null;
-                try { result = JSON.parse(applyOut.text); } catch (e) {}
+                try { if (applyOut.text.trim() !== "") result = JSON.parse(applyOut.text); } catch (e) { console.warn("AppTheming: parsing apply result failed", e); }
                 root.applied(result);
             }
         }
@@ -132,6 +142,7 @@ Item {
         stdout: StdioCollector {
             id: listOut
             onStreamFinished: {
+                if (listOut.text.trim() === "") return;
                 try {
                     let data = JSON.parse(listOut.text);
                     if (data && Array.isArray(data.apps)) {
@@ -139,7 +150,7 @@ Item {
                         root.userDir = data.userDir || "";
                         root.loaded = true;
                     }
-                } catch (e) {}
+                } catch (e) { console.warn("AppTheming: parsing app list failed", e); }
             }
         }
         onExited: {
@@ -158,7 +169,7 @@ Item {
             id: actionOut
             onStreamFinished: {
                 let data = null;
-                try { data = JSON.parse(actionOut.text); } catch (e) {}
+                try { if (actionOut.text.trim() !== "") data = JSON.parse(actionOut.text); } catch (e) { console.warn("AppTheming: parsing action result failed", e); }
                 if (data && data.ok) {
                     if (actionProcess.kind === "customize") root.openFolder(data.dir);
                     root.apply(true);

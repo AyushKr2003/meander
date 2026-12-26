@@ -3,6 +3,9 @@
 
     sysinfo                    one JSON object
     watch sysinfo [--interval S]  one JSON object per line, every S seconds
+    watch history [--interval S] [--count N]
+                               {cpu, ramPercent, ramGb, temp} as arrays of the last
+                               N samples, oldest first, on every new one
 
 {cpu, ramPercent, ramGb, temp, netRx, netTx, diskPercent, diskUsedGb,
 diskTotalGb}; net in bytes per second. Read from /proc and /sys, as
@@ -122,6 +125,40 @@ def first():
     return (idle, total, rx, tx, time.time())
 
 
+def history(interval, count):
+    """Upstream's daemon samples all the time; Meander only while a graph is up.
+    The samples are kept in the run dir so a graph reopened soon goes on."""
+    keys = ("cpu", "ramPercent", "ramGb", "temp")
+    run = os.environ.get("QS_RUN_DIR") or os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "meander")
+    path = os.path.join(run, "history-%g.json" % interval)
+    series = {k: [] for k in keys}
+    try:
+        if time.time() - os.stat(path).st_mtime < 60:
+            with open(path) as f:
+                old = json.load(f)
+            series = {k: list(old[k]) for k in keys}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    prev = first()
+    # The first point right away, not after a whole interval.
+    wait = 0.25
+    while True:
+        time.sleep(wait)
+        wait = interval
+        out, prev = sample(prev, interval)
+        for k in keys:
+            series[k] = (series[k] + [out[k]])[-count:]
+        line = json.dumps(series)
+        print(line, flush=True)
+        try:
+            os.makedirs(run, exist_ok=True)
+            with open(path + ".tmp", "w") as f:
+                f.write(line)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+
+
 def main(argv):
     watch = bool(argv) and argv[0] == "watch"
     interval = 2.0
@@ -131,6 +168,18 @@ def main(argv):
             interval = max(0.5, float(argv[i + 1]))
         except (IndexError, ValueError):
             pass
+    if argv and argv[0] == "history":
+        count = 64
+        if "--count" in argv:
+            try:
+                count = max(2, int(argv[argv.index("--count") + 1]))
+            except (IndexError, ValueError):
+                pass
+        try:
+            history(interval, count)
+        except (KeyboardInterrupt, BrokenPipeError):
+            pass
+        return 0
     prev = first()
     if not watch:
         time.sleep(0.25)

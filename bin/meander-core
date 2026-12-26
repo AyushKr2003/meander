@@ -8,6 +8,7 @@
 # fingerprint setup); the rest is small scripts in src/scripts/core/.
 #
 #   sysinfo | watch sysinfo [--interval S]
+#   watch history [--interval S] [--count N] | watch network | watch clipboard
 #   watch locks | watch brightness | watch idle MARKER | watch compositor
 #   brightness get|set N|raise N|lower N|backend
 #   screentime track|stats DATE [--app CLASS] [--db-dir DIR]
@@ -15,8 +16,12 @@
 #   monitors
 #   themes
 #   system can-hibernate|fingerprint
-#   clipboard list|decode|copy|pin|delete|wipe ... [--cache-dir DIR]
-#   notify [--app A] [--icon I] [--urgency U] [--action A] -- TITLE [BODY]
+#   clipboard list|text|copy|pin|delete|wipe ... [--cache-dir DIR]
+#   notify [--app A] [--icon I] [--urgency U] [--action NAME=LABEL]... [--no-wait] -- TITLE [BODY]
+#   lyrics find --title T --artist A [--album B] [--length L] | lyrics file PATH
+#   presets list|save|widgets|delete PRESETS_DIR WIDGETS_DIR [PRESET_PATH] [JSON]
+#   wallpaper index DIR CACHE_DIR [RUN_DIR]
+#   bluetooth agent
 
 set -uo pipefail
 
@@ -26,7 +31,7 @@ CORE="$ROOT/src/scripts/core"
 PY=(python3 -I)
 
 usage() {
-    sed -n '2,19p' "$SELF" | sed 's/^# \{0,1\}//'
+    sed -n '2,24p' "$SELF" | sed 's/^# \{0,1\}//'
 }
 
 # ---------------------------------------------------------------- brightness
@@ -141,7 +146,7 @@ watch_compositor() {
 }
 
 cmd_monitors() {
-    hyprctl monitors -j 2>/dev/null | jq -c '[.[] | {name, width, height, refresh: (.refreshRate // 0), scale, focused}]' 2>/dev/null || echo '[]'
+    hyprctl monitors -j 2>/dev/null | jq -c '[.[] | {name, width, height, refreshRate: (((.refreshRate // 60) * 100 | round) / 100), scale, focused}]' 2>/dev/null || echo '[]'
 }
 
 cmd_system() {
@@ -168,22 +173,46 @@ cmd="${1:-}"
 # Upstream's `serpantinum-core notify` talks D-Bus itself; here notify-send
 # does, so the notification reaches whichever server owns the bus name
 # (Meander's once it took notifications over, else Omarchy's). With --action
-# it waits and prints the action id when the user picks it, as upstream does.
+# it waits and prints the name of the button picked, as upstream does. With
+# --no-wait it returns at once: Meander's server handles the open-folder: and
+# open-settings: buttons itself, and for Omarchy's a background waiter does.
+meander_serves_notifications() {
+    jq -e '.bar.id == "meander.bar" and ((.disabledPlugins // []) | index("omarchy.notifications") != null)' \
+        "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json" >/dev/null 2>&1
+}
+
+run_notify_action() {
+    local dir
+    case "$1" in
+        open-folder:*) dir=$(python3 -I -c 'import sys, urllib.parse; print(urllib.parse.unquote(sys.argv[1]))' "${1#open-folder:}")
+            [[ -d $dir ]] && xdg-open "$dir/" ;;
+        open-settings:*) bash "$ROOT/src/scripts/settings.sh" open "${1#open-settings:}" ;;
+    esac
+}
+
 cmd_notify() {
-    local args=() action=""
+    local args=() actions=() wait=1 a
     while (( $# )); do
         case $1 in
             --app) args+=(--app-name "$2"); shift 2 ;;
             --icon) args+=(--icon "$2"); shift 2 ;;
             --urgency) args+=(--urgency "$2"); shift 2 ;;
-            --action) action=$2; shift 2 ;;
+            --action) a=$2; [[ $a == *=* ]] || a="default=$a"; actions+=(--action="$a"); shift 2 ;;
+            --no-wait) wait=0; shift ;;
             --) shift; break ;;
             *) break ;;
         esac
     done
     (( $# )) || { usage; return 2; }
-    if [[ -n $action ]]; then
-        notify-send "${args[@]}" --wait --action="default=$action" -- "$@"
+    if (( ${#actions[@]} && wait )); then
+        notify-send "${args[@]}" --wait "${actions[@]}" -- "$@"
+    elif (( ${#actions[@]} )); then
+        # notify-send stays for its buttons; the caller doesn't.
+        (
+            picked=$(notify-send "${args[@]}" --wait "${actions[@]}" -- "$@")
+            [[ -n $picked ]] && ! meander_serves_notifications && run_notify_action "$picked"
+        ) </dev/null >/dev/null 2>&1 &
+        disown
     else
         notify-send "${args[@]}" -- "$@"
     fi
@@ -195,6 +224,9 @@ case "$cmd" in
         what="${1:-}"; [[ -n $what ]] && shift
         case "$what" in
             sysinfo) exec "${PY[@]}" "$CORE/sysinfo.py" watch "$@" ;;
+            history) exec "${PY[@]}" "$CORE/sysinfo.py" history "$@" ;;
+            network) exec "${PY[@]}" "$CORE/network.py" ;;
+            clipboard) exec "${PY[@]}" "$CORE/clipboard.py" watch "$@" ;;
             locks) watch_locks ;;
             brightness) watch_brightness ;;
             idle) watch_idle ;;
@@ -207,6 +239,16 @@ case "$cmd" in
     launcher) exec "${PY[@]}" "$CORE/launcher.py" "$@" ;;
     clipboard) exec "${PY[@]}" "$CORE/clipboard.py" "$@" ;;
     themes) exec "${PY[@]}" "$CORE/themes.py" "$@" ;;
+    lyrics) exec "${PY[@]}" "$CORE/lyrics.py" "$@" ;;
+    presets) exec "${PY[@]}" "$CORE/presets.py" "$@" ;;
+    wallpaper)
+        [[ ${1:-} == index ]] || { usage; exit 2; }
+        exec "${PY[@]}" "$ROOT/src/scripts/wallpaper/indexer.py" "${@:2}"
+        ;;
+    bluetooth)
+        [[ ${1:-} == agent ]] || { usage; exit 2; }
+        exec "${PY[@]}" "$CORE/bluetooth_agent.py"
+        ;;
     monitors) cmd_monitors ;;
     notify) cmd_notify "$@" ;;
     system) cmd_system "$@" ;;

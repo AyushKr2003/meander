@@ -43,6 +43,8 @@ Item {
         layer.enabled: visible && (root.mono || rounded)
         layer.effect: MultiEffect {
             maskEnabled: picture.rounded
+            maskThresholdMin: 0.5 // meander: antialiased mask edge (the default 0 makes it a hard step)
+            maskSpreadAtMin: 1.0
             maskSource: mask
             brightness: root.mono ? 1.0 : 0.0
             colorization: root.mono ? 1.0 : 0.0

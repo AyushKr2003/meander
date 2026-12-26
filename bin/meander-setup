@@ -44,7 +44,7 @@ RETIRED=(omarchy.background)
 # Runtime packages beyond a stock Omarchy (all in Arch's repos).
 DEPS=(matugen pavucontrol satty wf-recorder playerctl swh-plugins qt6-multimedia qt6-imageformats
       qt6-5compat qt6-svg ffmpeg imagemagick tesseract tesseract-data-eng zbar cava ddcutil
-      brightnessctl gpu-screen-recorder grim slurp wl-clipboard jq fd hyprsunset lm_sensors python)
+      brightnessctl gpu-screen-recorder grim slurp wl-clipboard jq fd hyprsunset lm_sensors python python-dbus python-gobject)
 
 c_info() { printf '\e[36m::\e[0m %s\n' "$*"; }
 c_ok() { printf '\e[32m✓\e[0m %s\n' "$*"; }
@@ -150,7 +150,7 @@ install_settings() {
     jq --arg font "$font" --arg wp "$STATE_HOME/omarchy/current/theme/backgrounds" \
        --arg term "$term" --arg browser "$browser" --arg files "$files_id" \
        --arg termIcon "$(desktop_icon "$term")" --arg browserIcon "$(desktop_icon "$browser")" --arg filesIcon "$(desktop_icon "$files_id")" '
-        .theme = (.theme + {activePreset: "Omarchy", matugen: false, omarchy: true, fontFamily: $font, apps: [], pureBlack: false, materialVariant: "tonalspot"})
+        .theme = (.theme + {activePreset: "Omarchy", matugen: false, omarchy: true, fontFamily: $font, apps: [], pureBlack: false, materialVariant: "tonalspot"} | del(.mode))
         | .idle.enabled = false
         | .notifications.dnd = false
         | .display = {monitors: {}}

@@ -13,6 +13,47 @@ SettingsBlob {
 
     SettingsRow {
         rootObj: section.tab.rootObj
+        settingId: "color_mode"
+        icon: "󰔎"
+        title: I18n.t("guide.theme.mode.title", "Color mode")
+        description: section.tab.useMatugen || section.tab.materialActive
+            ? I18n.t("guide.theme.mode.desc", "Switch the shell, GTK, Qt and other themed apps between light and dark")
+            : I18n.t("guide.theme.mode.fixed", "Fixed by the selected color theme. Choose Matugen to switch modes")
+        searchKeywords: "color mode dark light theme night day white black gtk qt appearance"
+
+        Switch {
+            id: modeSwitch
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            implicitWidth: rootObj.s(200)
+            implicitHeight: rootObj.s(32)
+            cornerRadius: ThemeBackend.borderRadius
+            fontPixelSize: rootObj.s(11)
+            enabled: section.tab.useMatugen || section.tab.materialActive
+            options: [
+                I18n.t("guide.theme.mode.light", "Light"),
+                I18n.t("guide.theme.mode.dark", "Dark")
+            ]
+            currentIndex: section.tab.effectiveMode === "light" ? 0 : 1
+            Binding {
+                target: modeSwitch
+                property: "currentIndex"
+                value: section.tab.effectiveMode === "light" ? 0 : 1
+            }
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            textColor: ThemeBackend.text
+            activeTextColor: ThemeBackend.crust
+            onValueChanged: function(index, value) {
+                let mode = index === 0 ? "light" : "dark";
+                if (mode !== section.tab.effectiveMode) {
+                    section.tab.updateModeSetting(mode);
+                }
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
         settingId: "font"
         icon: "󰛖"
         title: I18n.t("guide.theme.font.title")
@@ -29,9 +70,8 @@ SettingsBlob {
             accentColor: ThemeBackend.surface0
             textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
             onClicked: {
-                let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/meander/fonts");
-                let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
-                Quickshell.execDetached(["bash", "-c", "mkdir -p \"" + escapeBash(userFontsPath) + "\" && xdg-open \"" + escapeBash(userFontsPath) + "\""]);
+                let userFontsPath = Caching.stateDir + "/fonts";
+                AppMatcher.execDetached(["bash", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "_", userFontsPath]);
             }
         }
 
@@ -44,7 +84,7 @@ SettingsBlob {
             iconFontSize: rootObj.s(14)
             accentColor: ThemeBackend.surface0
             textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
-            onClicked: section.tab.fontPickerPopup.openPicker()
+            onClicked: section.tab.openFontPicker()
         }
 
         Dropdown {
@@ -67,8 +107,7 @@ SettingsBlob {
             cornerRadius: ThemeBackend.borderRadius
             fontPixelSize: rootObj.s(11)
             onValueChanged: function(index, value) {
-                section.tab.currentFontFamily = value;
-                section.tab.updateFontSetting();
+                section.tab.setFontFamily(value);
             }
             onClicked: {
                 section.tab.loadAvailableFonts();
@@ -109,15 +148,13 @@ SettingsBlob {
                 let rounded = Math.round(num);
                 let snapped = section.tab.getSnappedRadius(rounded);
                 if (!isNaN(snapped) && snapped >= 0 && snapped <= 64 && section.tab.currentBorderRadius !== snapped) {
-                    section.tab.currentBorderRadius = snapped;
-                    section.tab.borderRadiusDebounceTimer.restart();
+                    section.tab.setBorderRadiusDebounced(snapped);
                 }
             }
             onTriggered: {
                 let rounded = Math.round(radiusSelector.value);
                 let snapped = section.tab.getSnappedRadius(rounded);
-                section.tab.currentBorderRadius = snapped;
-                section.tab.updateBorderRadiusSetting();
+                section.tab.setBorderRadius(snapped);
             }
         }
     }
@@ -151,13 +188,11 @@ SettingsBlob {
             onMoved: function(val) {
                 let rounded = Math.round(val);
                 if (section.tab.currentElementOpacity !== rounded) {
-                    section.tab.currentElementOpacity = rounded;
-                    section.tab.elementOpacityDebounceTimer.restart();
+                    section.tab.setElementOpacityDebounced(rounded);
                 }
             }
             onDragFinished: {
-                section.tab.elementOpacityDebounceTimer.stop();
-                section.tab.updateElementOpacitySetting();
+                section.tab.flushThemeSettings();
             }
         }
     }

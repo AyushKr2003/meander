@@ -10,8 +10,7 @@
         "processor": "Processor",
         "graphics": "Graphics",
         "memory": "Memory",
-        "disk_capacity": "Disk capacity",
-        "integrated_graphics": "Integrated graphics"
+        "disk_capacity": "Disk capacity"
       },
       "system": {
         "os_name": "OS name",
@@ -42,7 +41,6 @@
       "dock": "Dock",
       "bar_general": "General",
       "bar_modules": "Modules",
-      "bar_side_modules": "Side modules",
       "display_lockscreen": "Lock screen",
       "screenshot": "Screenshot",
       "theme_appearance": "Appearance",
@@ -50,7 +48,11 @@
       "theme_wallpapers": "Wallpapers",
       "general_main": "General",
       "general_presets": "Presets",
-      "general_weather": "Weather"
+      "general_presets_personal": "Personal",
+      "general_presets_community": "Community",
+      "general_weather": "Weather",
+      "notifications_main": "Notifications",
+      "notifications_styles": "Styles"
     },
     "launcher": {
       "position": {
@@ -82,6 +84,20 @@
       "search": {
         "title": "Web search provider",
         "desc": "Search engine used when a query starts with ?"
+      },
+      "layout": {
+        "title": "Apps layout",
+        "desc": "Show apps as a list or as a grid of icons",
+        "list": "List",
+        "grid": "Grid"
+      },
+      "grid_names": {
+        "title": "Show app names",
+        "desc": "Display names under icons in the grid, or show icons only"
+      },
+      "grid_size": {
+        "title": "Grid size",
+        "desc": "Number of rows and columns in the apps grid"
       }
     },
     "notifications": {
@@ -110,15 +126,77 @@
         "desc": "Select the sound played for incoming alerts"
       },
       "empty_graphic": {
-        "title": "Empty center animation",
-        "desc": "Display the sleeping cat graphic in the notification center when empty"
+        "title": "Show image",
+        "desc": "Show an image in the notification center when it is empty",
+        "custom": {
+          "title": "Custom image",
+          "desc": "Choose the image shown in the empty notification center",
+          "reset": "Use default"
+        }
       },
       "right_click_close": {
         "title": "Close with right click",
         "desc": "Dismiss a notification by right-clicking it"
       },
+      "timeout_low": {
+        "title": "Low urgency timeout",
+        "desc": "How long low urgency notifications stay on screen"
+      },
+      "timeout_normal": {
+        "title": "Normal timeout",
+        "desc": "How long regular notifications stay on screen"
+      },
+      "timeout_critical": {
+        "title": "Urgent timeout",
+        "desc": "How long urgent notifications stay on screen"
+      },
+      "override_timeouts": {
+        "title": "Override app timeouts",
+        "desc": "By default the values above are only used when the app doesn't set its own timeout. Turn on to always use them"
+      },
+      "timeout_never": "Never",
       "test": "Test notification",
-      "test_desc": "This is a test notification"
+      "test_desc": "This is a test notification",
+      "style": {
+        "classic": "Classic",
+        "material": "Material",
+        "christmas": "Christmas",
+        "preview_summary": "New message",
+        "preview_body": "Let's grab a coffee later today",
+        "default": {
+          "title": "Regular notifications",
+          "desc": "Choose the look of regular app notifications"
+        },
+        "screenshot": {
+          "title": "Screenshot notifications",
+          "desc": "Choose the look of notifications for saved screenshots"
+        },
+        "weather": {
+          "title": "Weather notifications",
+          "desc": "Choose the look of weather alerts and forecasts"
+        },
+        "battery": {
+          "title": "Battery notifications",
+          "desc": "Choose the look of battery warnings"
+        },
+        "update": {
+          "title": "Update notifications",
+          "desc": "Choose the look of Meander update notices"
+        },
+        "preview_weather_summary": "Heavy rain soon",
+        "preview_weather_body": "Rain starts in about 20 minutes",
+        "preview_battery_summary": "Battery low",
+        "preview_battery_body": "15% remaining",
+        "preview_update_summary": "Update available",
+        "preview_update_body": "A new version of Meander is ready",
+        "tab": {
+          "default": "Regular",
+          "screenshot": "Screenshot",
+          "weather": "Weather",
+          "battery": "Battery",
+          "update": "Update"
+        }
+      }
     },
     "idle": {
       "enabled": {
@@ -150,7 +228,7 @@
       "warning_command": {
         "title": "Warning command",
         "desc": "Offset and command to execute before action",
-        "placeholder": "e.g. notify-send 'warning'"
+        "placeholder": "e.g. meander-core notify 'warning'"
       },
       "before_command": {
         "title": "Before command",
@@ -160,7 +238,7 @@
       "resume_command": {
         "title": "Resume command",
         "desc": "Executed when user activity resumes",
-        "placeholder": "e.g. notify-send 'resumed'"
+        "placeholder": "e.g. meander-core notify 'resumed'"
       },
       "dim": {
         "title": "Dim screen",
@@ -190,12 +268,9 @@
     "welcome": {
       "by_author": "by @{author}",
       "about": "About",
-      "hold_for_tutorial": "Hold for tutorial",
       "start_tutorial": "Start tutorial"
     },
     "tutorial": {
-      "section_title": "{section} tutorial",
-      "default_desc": "Click to launch tutorial",
       "start": "Start"
     },
     "general": {
@@ -210,8 +285,7 @@
       "avatar": {
         "title": "Profile picture",
         "desc": "Choose profile picture",
-        "select": "Select",
-        "select_image_path": "Select image path..."
+        "select": "Select"
       },
       "mutesfx": {
         "title": "Mute SFX",
@@ -225,11 +299,14 @@
         "title": "Quickactions",
         "desc": "Enable floating quickactions overlay"
       },
+      "daily_ping": {
+        "title": "Daily ping",
+        "desc": "Send one empty request a day to count active users. No data is attached"
+      },
       "location": {
         "title": "Location",
         "desc": "Configure location for automatic sun schedule and weather",
         "popup_title": "Location details",
-        "autodetect": "Auto-detect",
         "latitude": "Latitude",
         "longitude": "Longitude",
         "apply": "Apply"
@@ -247,7 +324,7 @@
       },
       "copysettings": {
         "title": "Copy settings",
-        "desc": "Copy configuration JSON to clipboard",
+        "desc": "Copy configuration JSON to clipboard. This includes sensitive data such as your location and custom paths",
         "button": "Copy settings"
       },
       "screenshot_on_release": {
@@ -257,7 +334,7 @@
       "presets": {
         "save": {
           "title": "Save current setup",
-          "desc": "Save all settings, widgets and wallpapers as a preset",
+          "desc": "Save all settings, widgets, wallpapers and the lock screen as a preset",
           "button": "Save preset"
         },
         "empty": "No presets yet. Save your current setup to create one",
@@ -267,7 +344,59 @@
           "dont_show": "Do not show me this again",
           "apply": "Apply",
           "cancel": "Cancel"
+        },
+        "import": {
+          "title": "Import and export presets",
+          "desc": "Add a preset from a JSON file. Use the export button on a preset to save a shareable copy",
+          "button": "Import",
+          "picker": "Select preset file"
+        },
+        "export": {
+          "title": "Export preset",
+          "button": "Export",
+          "dialog": "Export preset"
+        },
+        "system": {
+          "christmas": "Christmas"
+        },
+        "share": {
+          "done": "Preset exported",
+          "saved": "Saved to {path}",
+          "failed": "Could not export preset",
+          "button": "Share",
+          "too_many_images": "Shared presets can have up to {max} images. This one has {count}"
+        },
+        "community": {
+          "installed": "Installed",
+          "installed_empty": "No community presets installed yet",
+          "browse_button": "Browse presets",
+          "by": "by {author}",
+          "downloads": "{count} downloads",
+          "installing": "Installing",
+          "loading": "Loading",
+          "offline": "Can't reach the preset store. Check your connection",
+          "notfound": "This preset no longer exists",
+          "error": "The preset store returned an error",
+          "verify_failed": "The downloaded files failed verification",
+          "install_failed": "Could not install the preset",
+          "install": {
+            "title": "Install this preset?",
+            "button": "Install",
+            "apply": "Install and apply",
+            "applying": "Applying preset"
+          },
+          "from_file": "From a file",
+          "file_invalid": "This file is not a valid preset",
+          "file_toolarge": "This preset file is too large"
         }
+      },
+      "auto_update": {
+        "title": "Automatic updates",
+        "desc": "Download updates in the background and install them when the shell restarts"
+      },
+      "bluetooth_pairing_agent": {
+        "title": "Bluetooth pairing agent",
+        "desc": "Show notifications to confirm Bluetooth pairing requests and passkeys"
       }
     },
     "display": {
@@ -285,7 +414,8 @@
       },
       "temperature": {
         "title": "Color temperature",
-        "desc": "Adjust the color temperature strength"
+        "desc": "Adjust the color temperature strength",
+        "desc_auto": "Set how warm the screen gets at night"
       },
       "uiscale": {
         "title": "UI scale",
@@ -336,26 +466,85 @@
           "title": "Enable fingerprint login",
           "desc": "Allow unlocking the lock screen with a fingerprint"
         },
+        "prompt_backdrop": {
+          "title": "Prompt background",
+          "desc": "Show the desktop or wallpaper behind the password prompt",
+          "desktop": "Desktop",
+          "wallpaper": "Wallpaper"
+        },
         "background": {
           "select": "Select background",
           "follow": "Follow wallpaper",
           "custom": "Custom",
           "follows_hint": "Follows wallpaper",
           "none": "No background selected"
+        },
+        "intro": {
+          "mode": {
+            "title": "Lock animation",
+            "random": "Random",
+            "custom": "Custom set",
+            "desc_random": "Use a random animation every time the screen locks",
+            "desc_custom": "Pick randomly from the selected animations. Click previews to add or remove them"
+          },
+          "wave": {
+            "name": "Wave"
+          },
+          "christmas": {
+            "name": "Christmas blizzard"
+          },
+          "shatter": {
+            "name": "Shatter"
+          },
+          "curl": {
+            "name": "Page curl"
+          },
+          "burn": {
+            "name": "Ember burn"
+          },
+          "drop": {
+            "name": "Liquid drop"
+          },
+          "flip": {
+            "name": "Tile flip"
+          },
+          "glitch": {
+            "name": "Glitch melt"
+          }
+        },
+        "wallpaper_blur": {
+          "title": "Background blur",
+          "desc": "How strongly the lock screen background is blurred"
         }
       }
     },
     "bar": {
+      "accent": {
+        "title": "Accent color",
+        "desc": "Choose which theme color this module uses",
+        "custom": "Custom"
+      },
       "modules": {
-        "vis": "Visualizer (cava)",
+        "vis": "Visualizer",
         "actions": "Actions",
         "workspaces": {
           "style": {
             "name": {
               "pills": "Pills",
               "numbers": "Numbers",
-              "pacman": "Pacman"
-            }
+              "pacman": "Pacman",
+              "morph": "Morph",
+              "trace": "Trace",
+              "christmas": "Christmas",
+              "christmas_2": "Christmas gifts"
+            },
+            "morph": "Expressive morphing shapes",
+            "trace": "Connected nodes with traveling pulse",
+            "christmas": "Garland of glowing Christmas bulbs",
+            "christmas_2": "Wrapped gifts that open on the active workspace",
+            "pills": "Minimal pill indicators",
+            "numbers": "Numbered indices",
+            "pacman": "Animated arcade dots"
           },
           "name": "Workspaces"
         },
@@ -368,21 +557,32 @@
         "battery": "Battery",
         "focus": "Focus",
         "sysmon": "System monitor",
+        "wellbeing": "Wellbeing",
         "timedate": {
           "name": "Time & date",
           "style": {
             "name": {
               "classic": "Classic",
               "material": "Material",
-              "badge": "Dot Matrix"
-            }
+              "badge": "Dot Matrix",
+              "pill": "Pill",
+              "christmas": "Christmas"
+            },
+            "christmas": "Festive clock with holly and snowfall",
+            "classic": "Clean stacked time and date",
+            "material": "Diagonal bold accent numbers",
+            "badge": "Pill-capsule segmented cards",
+            "pill": "Compact colored time pill"
           }
         },
         "info": "Recording/timer",
         "weather": "Weather",
         "notifications": "Notifications",
         "usage": "System usage",
-        "clock": "Clock"
+        "clock": "Clock",
+        "microphone": "Microphone",
+        "dock": "Dock",
+        "privacy": "Privacy indicator"
       },
       "position": {
         "title": "Bar position",
@@ -391,6 +591,10 @@
         "bottom": "Bottom",
         "left": "Left",
         "right": "Right"
+      },
+      "monitors": {
+        "title": "Monitors",
+        "desc": "Select which monitors display the bar"
       },
       "width": {
         "title": "Bar width",
@@ -498,8 +702,14 @@
         "style": {
           "title": "Circle style",
           "desc": "Visual appearance of the progress rings",
-          "wave": "Wave",
-          "circle": "Circle"
+          "wave": "Rings filled with a liquid wave",
+          "circle": "Clean progress rings",
+          "name": {
+            "wave": "Wave",
+            "circle": "Circle",
+            "christmas": "Christmas"
+          },
+          "christmas": "Ornament rings with candy-cane progress"
         },
         "items": {
           "title": "Stats",
@@ -508,6 +718,26 @@
           "ram": "Memory",
           "temp": "Temperature",
           "disk": "Disk"
+        }
+      },
+      "wellbeing": {
+        "style": {
+          "title": "Style",
+          "desc": "Choose the visual appearance of the wellbeing module",
+          "name": {
+            "pill": "Pill",
+            "text": "Text",
+            "circle": "Circle",
+            "wave": "Wave"
+          },
+          "pill": "Screen time with a progress line on a pill",
+          "text": "Screen time with a progress line, no background",
+          "circle": "Progress ring around the screen time icon",
+          "wave": "Wavy progress ring around the screen time icon"
+        },
+        "show_time": {
+          "title": "Show time",
+          "desc": "Display today's screen time next to the icon"
         }
       },
       "bat": {
@@ -526,12 +756,14 @@
             "classic": "Classic",
             "minimal": "Minimal",
             "text": "Text",
-            "button": "Button"
+            "button": "Button",
+            "christmas": "Christmas"
           },
           "classic": "Pill with gradient wave fill",
           "minimal": "iOS/Android capsule with cap",
           "text": "Clean text and icon without background",
-          "button": "Interactive button pill with background"
+          "button": "Interactive button pill with background",
+          "christmas": "Candy-cane battery with a snow cap"
         }
       },
       "wifi": {
@@ -548,10 +780,12 @@
           "desc": "Choose the visual appearance of the network module",
           "name": {
             "button": "Button",
-            "text": "Text"
+            "text": "Text",
+            "christmas": "Christmas"
           },
           "button": "Interactive button pill with background",
-          "text": "Clean text and icon without background"
+          "text": "Clean text and icon without background",
+          "christmas": "Festive pill with a snow cap and holly"
         }
       },
       "bt": {
@@ -568,10 +802,12 @@
           "desc": "Choose the visual appearance of the bluetooth module",
           "name": {
             "button": "Button",
-            "text": "Text"
+            "text": "Text",
+            "christmas": "Christmas"
           },
           "button": "Interactive button pill with background",
-          "text": "Clean text and icon without background"
+          "text": "Clean text and icon without background",
+          "christmas": "Festive pill with a snow cap and holly"
         }
       },
       "vol": {
@@ -588,10 +824,16 @@
           "desc": "Choose the visual appearance of the volume module",
           "name": {
             "button": "Button",
-            "text": "Text"
+            "text": "Text",
+            "christmas": "Christmas",
+            "circle": "Circle",
+            "wave": "Wave"
           },
           "button": "Interactive button pill with background",
-          "text": "Clean text and icon without background"
+          "text": "Clean text and icon without background",
+          "christmas": "Festive pill with a snow cap and holly",
+          "circle": "Progress ring around the speaker icon",
+          "wave": "Wavy progress ring around the speaker icon"
         }
       },
       "kb": {
@@ -604,10 +846,12 @@
           "desc": "Choose the visual appearance of the keyboard module",
           "name": {
             "button": "Button",
-            "text": "Text"
+            "text": "Text",
+            "christmas": "Christmas"
           },
           "button": "Interactive button pill with background",
-          "text": "Clean text and icon without background"
+          "text": "Clean text and icon without background",
+          "christmas": "Festive pill with a snow cap and holly"
         }
       },
       "media": {
@@ -636,6 +880,30 @@
         "preview": {
           "title": "Song title",
           "author": "Song author"
+        },
+        "style": {
+          "title": "Media style",
+          "desc": "Choose the visual appearance of the media module",
+          "name": {
+            "classic": "Classic",
+            "ambient": "Ambient",
+            "christmas": "Christmas",
+            "mini": "Mini"
+          },
+          "classic": "Album thumbnail on a plain background",
+          "ambient": "Blurred album art behind the controls",
+          "christmas": "Snowy player with a garland and falling snow",
+          "mini": "Album art and playback time on an accent background"
+        },
+        "time_mode": {
+          "title": "Time display",
+          "desc": "Show how much of the song has passed or how much is left",
+          "elapsed": "Time passed",
+          "remaining": "Time left"
+        },
+        "show_time": {
+          "title": "Show time",
+          "desc": "Display the playback time next to the album art"
         }
       },
       "thickness": {
@@ -646,22 +914,123 @@
         "items": {
           "title": "Buttons",
           "desc": "Drag buttons to reorder them, or move them to available to hide them",
-          "omarchy": "Omarchy menu",
           "settings": "Settings",
           "launcher": "Launcher",
           "night_light": "Night light",
           "caffeine": "Caffeine",
-          "shuffle": "Shuffle wallpaper"
+          "shuffle": "Shuffle wallpaper",
+          "color_picker": "Color picker",
+          "clipboard": "Clipboard",
+          "omarchy": "Omarchy menu"
         },
         "style": {
           "title": "Style",
           "desc": "Choose the visual appearance of the menu module",
           "name": {
             "button": "Button",
-            "icon": "Icon"
+            "icon": "Icon",
+            "christmas": "Christmas"
           },
           "button": "Interactive icon buttons with background",
-          "icon": "Clean icons without background"
+          "icon": "Clean icons without background",
+          "christmas": "Hanging ornament buttons with a Santa hat"
+        }
+      },
+      "weather": {
+        "style": {
+          "title": "Weather style",
+          "desc": "Choose the visual appearance of the weather module",
+          "name": {
+            "default": "Default",
+            "christmas": "Christmas"
+          },
+          "default": "Weather icon with the current temperature",
+          "christmas": "Frosted temperature with snowfall and a Santa hat"
+        },
+        "show_icon": {
+          "title": "Show icon",
+          "desc": "Display the weather condition icon next to the temperature"
+        }
+      },
+      "tray": {
+        "style": {
+          "title": "Tray style",
+          "desc": "Choose the visual appearance of the system tray",
+          "name": {
+            "default": "Default",
+            "christmas": "Christmas",
+            "halloween": "Halloween"
+          },
+          "default": "Plain tray icons",
+          "christmas": "Each app gets its own festive decoration",
+          "halloween": "Pumpkins, bats, spiders and ghosts haunt your apps"
+        }
+      },
+      "ring_thickness": {
+        "title": "Ring thickness",
+        "desc": "Width of the progress ring line"
+      },
+      "mic": {
+        "style": {
+          "title": "Style",
+          "desc": "Choose the visual appearance of the microphone module",
+          "name": {
+            "button": "Button",
+            "text": "Text",
+            "christmas": "Christmas",
+            "circle": "Circle",
+            "wave": "Wave"
+          },
+          "button": "Interactive button pill with background",
+          "text": "Clean text and icon without background",
+          "christmas": "Festive pill with a snow cap and holly",
+          "circle": "Progress ring around the microphone icon",
+          "wave": "Wavy progress ring around the microphone icon"
+        },
+        "show_icon": {
+          "title": "Show icon",
+          "desc": "Display the microphone icon"
+        },
+        "show_percent": {
+          "title": "Show percentage",
+          "desc": "Display the numeric microphone volume percentage"
+        }
+      },
+      "dock": {
+        "apps": {
+          "title": "Applications",
+          "desc": "Add, remove or reorder applications displayed in the bar dock",
+          "empty": "No applications configured for the bar dock"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Focus style",
+          "desc": "Choose the visual appearance of the active window module",
+          "name": {
+            "default": "Default",
+            "prism": "Prism"
+          },
+          "default": "Star icon button with the active window title",
+          "prism": "Dichroic glass capsule with spectral caustics and a refraction sweep"
+        }
+      },
+      "height": {
+        "title": "Bar height",
+        "desc": "Set the height of the bar as a percentage"
+      },
+      "privacy": {
+        "style": {
+          "title": "Style",
+          "desc": "Choose the visual appearance of the privacy indicator",
+          "name": {
+            "icon": "Icon",
+            "button": "Button",
+            "pill": "Pill"
+          },
+          "icon": "Plain icons without background",
+          "button": "Separate filled button for each device",
+          "pill": "Both icons in one filled pill"
         }
       }
     },
@@ -687,19 +1056,30 @@
           "liquid": "Liquid glass"
         }
       },
+      "christmas_decorations": {
+        "title": "Enable christmas decorations",
+        "desc": "Decorate the network popup, dashboard, system panel and other shell windows for the holidays"
+      },
       "colors": {
         "title": "Color themes",
         "desc": "Select a predefined color palette preset or create your own custom theme.",
-        "search": "Search themes..."
+        "search": "Search themes...",
+        "create": "Create"
       },
-      "delete_theme": "Delete",
       "wallpaper": {
         "title": "Wallpaper directory",
         "desc": "Directory to search for wallpapers",
         "select_dir": "Select directory...",
         "select_wallpaper": "Select wallpaper",
-        "no_wallpaper_selected": "No wallpaper selected",
         "select": "Wallpaper",
+        "carousel": {
+          "title": "Wallpaper carousel",
+          "desc": "Show a random wallpaper from the directory on a schedule, going through every wallpaper before any repeats",
+          "interval": {
+            "title": "Change interval",
+            "desc": "Seconds between wallpaper changes, from 10 seconds up to a week"
+          }
+        },
         "transition": {
           "mode": {
             "title": "Transition",
@@ -723,6 +1103,35 @@
           "swipe": {
             "name": "Swipe",
             "desc": "Sweep across the screen from an edge or a corner"
+          },
+          "paint": {
+            "name": "Paint",
+            "desc": "Paint the new wallpaper in, cell by cell, from colonies that grow across the screen"
+          },
+          "wave": {
+            "name": "Fluid wave",
+            "desc": "Sweep a curved liquid wave across the screen",
+            "direction_desc": "Edge or corner the wave sweeps from"
+          },
+          "blinds": {
+            "name": "Venetian blinds",
+            "desc": "Open parallel slats across the screen in a staggered wave",
+            "orientation_desc": "Axis the blinds open along"
+          },
+          "clock": {
+            "name": "Clock sweep",
+            "desc": "Sweep clockwise around a point like a radar beam",
+            "origin_desc": "Where the sweep pivots from"
+          },
+          "hex": {
+            "name": "Hex grid",
+            "desc": "Reveal the new wallpaper through a rippling honeycomb of hexagons",
+            "size_title": "Hex size",
+            "size_desc": "Size of each hexagon tile in the grid"
+          },
+          "ink": {
+            "name": "Ink bleed",
+            "desc": "Bloom organically across the screen like watercolor ink"
           },
           "orientation": {
             "title": "Orientation",
@@ -750,7 +1159,21 @@
             "bottom_left": "From bottom left",
             "bottom_right": "From bottom right"
           }
-        }
+        },
+        "search_provider": {
+          "title": "Wallpaper search provider",
+          "desc": "Where the wallpaper picker searches for wallpapers online",
+          "ddg": "Web search",
+          "wallhaven": "Wallhaven"
+        },
+        "picker_style": {
+          "title": "Picker style",
+          "desc": "How wallpapers are laid out in the wallpaper picker",
+          "classic": "Classic",
+          "grid": "Grid",
+          "gallery": "Gallery"
+        },
+        "none": "No wallpaper selected"
       },
       "apps": {
         "loading": "Looking for installed apps...",
@@ -788,10 +1211,25 @@
           "title": "Add app"
         },
         "empty": "No apps are themed yet. Add one from the list"
+      },
+      "mode": {
+        "title": "Color mode",
+        "desc": "Switch the shell, GTK, Qt and other themed apps between light and dark",
+        "light": "Light",
+        "dark": "Dark",
+        "fixed": "Fixed by the selected color theme. Choose Matugen to switch modes"
+      },
+      "community_banner": {
+        "title": "Try community presets",
+        "desc": "Find themes made by other people and install them in one click",
+        "open": "Open in settings",
+        "website": "Visit website",
+        "new": "New"
       }
     },
     "file_picker": {
       "title": "Choose image",
+      "video_title": "Choose video",
       "input_placeholder": "Search...",
       "not_found": "No files found",
       "no_file_selected": "No file selected",
@@ -800,18 +1238,19 @@
         "home": "Home",
         "downloads": "Downloads",
         "pictures": "Pictures",
+        "videos": "Videos",
         "music": "Music",
         "documents": "Documents"
       },
-      "done": "Done"
+      "done": "Done",
+      "default": "Default"
     },
     "font_picker": {
       "title": "Select a font",
       "input_placeholder": "Search...",
       "not_found": "No items found",
       "places": {
-        "user_fonts": "User fonts",
-        "system_fonts": "System fonts"
+        "user_fonts": "User fonts"
       }
     },
     "sound_picker": {
@@ -856,7 +1295,8 @@
         "pink": "Pink",
         "flamingo": "Flamingo",
         "rosewater": "Rosewater"
-      }
+      },
+      "edit_title": "Edit custom theme"
     },
     "wellbeing": {
       "desktop": "Desktop",
@@ -867,7 +1307,6 @@
       "week_overview": "Week overview",
       "daily_average": "Daily average",
       "no_data": "No data",
-      "same_time": "Same time",
       "daily_usage": "Daily usage",
       "peak_hours": "Peak hours",
       "time_hm": "{h}h {m}m",
@@ -904,7 +1343,6 @@
         "excluded_apps": "Excluded apps",
         "excluded_apps_desc": "Exclude apps from overall tracking going forward",
         "overall_limit_desc": "Notify me when total screen time reaches this amount",
-        "add_app": "Add app",
         "no_limits": "No app limits set",
         "no_excluded": "No excluded apps",
         "picker_search": "Search apps...",
@@ -914,7 +1352,6 @@
       },
       "day": "Day",
       "week": "Week",
-      "screen_time": "Screen time",
       "less_than_prev": "{time} less than the day before",
       "more_than_prev": "{time} more than the day before",
       "same_as_prev": "Same as the day before",
@@ -925,9 +1362,7 @@
       "less": "Less",
       "more": "More",
       "notify": {
-        "title": "Digital wellbeing",
-        "overall_reached": "Your overall daily limit is reached",
-        "app_reached": "Your daily limit for {app} is reached"
+        "title": "Digital wellbeing"
       },
       "limit_overlay": {
         "title": "Daily limit reached",
@@ -965,11 +1400,13 @@
       "orientation": {
         "horizontal": "Horizontal",
         "vertical": "Vertical"
+      },
+      "keyboard_layout": {
+        "title": "Show on keyboard layout"
       }
     },
     "common": {
-      "show_bar": "Show bar",
-      "unavailable": "Unavailable"
+      "show_bar": "Show bar"
     },
     "position": {
       "custom": "Custom"
@@ -1011,6 +1448,10 @@
         "title": "Draw a background behind apps",
         "desc": "Show the dock panel behind app icons"
       },
+      "icons_only": {
+        "title": "Icons only",
+        "desc": "Hide the box behind each app and show only its icon"
+      },
       "transparency": {
         "title": "Dock transparency",
         "desc": "Adjust dock background opacity level"
@@ -1022,7 +1463,8 @@
         "shuffle": "Shuffle Apps",
         "empty": "No applications configured for the dock",
         "enter_edit": "Edit",
-        "exit_edit": "Exit edit mode"
+        "exit_edit": "Exit edit mode",
+        "desc": "Configure and organize applications displayed on the dock"
       },
       "picker": {
         "search": "Search apps...",
@@ -1096,6 +1538,7 @@
     "search": {
       "placeholder": "Search settings...",
       "prompt": "Type to search settings...",
+      "indexing": "Indexing settings...",
       "no_results": "No settings found",
       "results": "Search results"
     },
@@ -1215,7 +1658,7 @@
     "battery": {
       "app_name": "System",
       "full_title": "Battery full",
-      "full_body": "Battery is fully charged (100%).",
+      "full_body": "Battery is fully charged ({pct}%).",
       "low_title": "Battery low",
       "low_body": "Battery level is at {pct}%. Please connect your charger.",
       "critical_title": "Battery critical",
@@ -1225,9 +1668,53 @@
   "updater": {
     "notification": {
       "app_name": "Update",
-      "action_open_guide": "Open guide",
-      "update_available_title": "Update available: v{remote}",
-      "update_available_body": "Current version: v{local}. Click to view changelog and update."
+      "update_available_title": "Update available",
+      "failed_title": "Update failed",
+      "available_body": "Meander {version} is available. Run meander update to install it.",
+      "ready_body": "Meander {version} is ready. Restart to update.",
+      "needs_system_body": "Meander {version} needs your password to finish installing.",
+      "action_restart": "Restart now",
+      "action_update": "Update",
+      "action_details": "Show details"
+    },
+    "sidebar": {
+      "downloading": "Downloading {pct}%",
+      "ready": "Restart to update",
+      "needs_system": "Update needs your password",
+      "failed": "Update failed"
+    },
+    "about": {
+      "available": "Version {version} is available",
+      "available_cli": "Run meander update in a terminal to install it.",
+      "downloading": "Downloading update…",
+      "ready": "Version {version} is ready",
+      "needs_system_title": "Update needs your password",
+      "needs_system_desc": "Version {version} needs administrator permission to finish installing.",
+      "failed_title": "Update failed",
+      "failed_generic": "Could not complete the update.",
+      "needs_installer": "Run the installer once to enable automatic updates.",
+      "rolled_back": "Version {version} didn't start, so Meander went back to {old}.",
+      "external_nix": "Version {version} is available. Update your flake input to install it.",
+      "external_package": "Version {version} is available. Update it through your package manager.",
+      "changelog": "Changelog",
+      "restart_now": "Restart now",
+      "update": "Update",
+      "retry": "Retry",
+      "show_log": "Show log",
+      "dismiss": "Dismiss",
+      "broken_links": "Some Meander commands still point to an old version. Click Repair to fix them.",
+      "repair": "Repair"
+    },
+    "reasons": {
+      "system_rev": "System packages or configuration",
+      "quickshell": "Newer Quickshell version",
+      "ski": "Newer Ski version",
+      "migration": "System migration ({id})",
+      "build": "Building {name} from source"
+    },
+    "terminal": {
+      "close_prompt": "Press Enter to close this window.",
+      "not_found": "No terminal app was found. Open a terminal and run meander update."
     }
   },
   "polkit": {
@@ -1246,13 +1733,17 @@
     "tab_emojis": "Emojis",
     "placeholder_emojis": "Search emojis by name or keyword...",
     "search_run": "Search {provider}",
-    "search_hint": "Type to search with {provider}"
+    "search_hint": "Type to search with {provider}",
+    "tab_windows": "Windows",
+    "placeholder_windows": "Search open windows...",
+    "window_workspace": "Workspace {ws}",
+    "calc_result": "Calculation result (Enter to copy)",
+    "command_hint": "Type a command to execute",
+    "command_run": "Execute command: {cmd}",
+    "no_emojis_found": "No emojis found"
   },
   "calendar": {
     "loading": "Loading...",
-    "loading_schedule": "Loading schedule...",
-    "no_events": "No scheduled events.",
-    "open_web": "Open web",
     "weather": {
       "wind": "Wind",
       "humid": "Humid",
@@ -1417,12 +1908,29 @@
       "disconnected": "Disconnected",
       "disconnecting": "Disconnecting...",
       "hold": "Hold...",
-      "connected": "Connected"
+      "connected": "Connected",
+      "secured": "Secured",
+      "enterprise": "{protocol} Enterprise",
+      "headset": "Headset (HFP)"
     },
     "actions": {
       "unpair": "Unpair",
       "scan": "Scan",
       "sign_in": "Sign in"
+    },
+    "bluetooth": {
+      "agent": {
+        "pair_title": "Pair with {name}?",
+        "confirm_body": "Confirm that the code {code} matches the one shown on {name}",
+        "authorize_body": "Allow {name} to pair with this computer?",
+        "service_title": "Allow {name} to connect?",
+        "service_body": "{name} wants to access a Bluetooth service",
+        "display_title": "Pair with {name}",
+        "type_code": "Type {code} on {name}",
+        "pin_unsupported": "{name} requires a PIN code. Pair it using bluetoothctl",
+        "accept": "Accept",
+        "reject": "Reject"
+      }
     }
   },
   "notifications": {
@@ -1494,7 +2002,6 @@
       }
     },
     "draw": {
-      "hex": "Hex",
       "notification": {
         "app_name": "DrawAction",
         "saved_title": "Drawing saved",
@@ -1512,17 +2019,13 @@
       "new_note_title": "New note",
       "edit_note": "Edit note",
       "preview_note": "Preview markdown",
-      "delete_selected": "Delete selected ({count})",
       "no_notes": "No notes yet. Click \"Add note\" to create one.",
-      "search_placeholder": "Search notes...",
       "title_placeholder": "Note title...",
       "content_placeholder": "Write your note here in markdown...",
       "back": "Back",
       "save": "Done",
       "cancel": "Cancel",
       "delete": "Delete",
-      "select_all": "Select all",
-      "deselect_all": "Deselect",
       "selected_count": "{count} selected",
       "pinned": "Pinned",
       "recent": "Recent",
@@ -1532,7 +2035,6 @@
     "calculator": {
       "history": "History",
       "no_history": "No calculations yet",
-      "clear_history": "Clear history",
       "copied": "Copied",
       "deg": "Deg",
       "rad": "Rad",
@@ -1602,7 +2104,11 @@
       "ocr_missing_body": "Open Screenshot settings to install a language.",
       "ocr_uncertain_title": "Text copied, but it may be inaccurate",
       "ocr_language_hint": "The text may be in a language that isn't installed. Add languages in Screenshot settings.",
-      "ocr_open_settings": "Open settings"
+      "ocr_open_settings": "Open settings",
+      "color_copied_title": "Color copied"
+    },
+    "color_picker": {
+      "copied": "Copied"
     }
   },
   "start": {
@@ -1611,7 +2117,7 @@
     "welcome": "Welcome",
     "tagline": "A desktop shell built for",
     "you": "You",
-    "start_preview": "Start preview"
+    "hold_to_start": "Hold to get started"
   },
   "syspanel": {
     "user": {
@@ -1661,14 +2167,18 @@
   "wallpaper": {
     "notifications": {
       "downloading": "Downloading wallpaper...",
+      "download_failed": "Download failed",
       "type_to_search": "Type something to search...",
       "search_paused": "Search paused",
       "searching_ddg": "Searching for wallpapers...",
+      "search_rate_limited": "Search rate limited, try again soon",
+      "search_failed": "Search failed",
       "generating_thumbnails": "Generating thumbnails...",
       "no_wallpapers_found": "No wallpapers found",
       "videos": "Videos",
       "history": "Recently applied",
-      "favorites": "Favorites"
+      "favorites": "Favorites",
+      "recently_added": "Recently added"
     },
     "filters": {
       "all": "All",
@@ -1681,7 +2191,7 @@
       "blue": "Blue",
       "purple": "Purple",
       "pink": "Pink",
-      "monochrome": "Monochrome"
+      "history": "History"
     }
   },
   "weather": {
@@ -1766,7 +2276,6 @@
       "done": "Done",
       "widget_singular": "widget",
       "widgets_plural": "widgets",
-      "widgets_short": "w",
       "category": {
         "time": "Time and text",
         "media": "Media",
@@ -1779,10 +2288,12 @@
       "no_results": "Nothing found"
     },
     "types": {
+      "snake": "Snake",
       "clock": "Clock",
       "music": "Music",
       "weather": "Weather",
       "image": "Image",
+      "video": "Video",
       "visualizer": "Visualizer",
       "user": "User",
       "usage": "Usage",
@@ -1790,7 +2301,10 @@
       "github": "Github",
       "time": "Time",
       "notes": "Notes",
-      "text": "Text"
+      "text": "Text",
+      "uptime": "Uptime",
+      "calendar": "Calendar",
+      "wellbeing": "Wellbeing"
     },
     "variants": {
       "digital": "Digital",
@@ -1811,7 +2325,11 @@
       "lumen": "Lumen",
       "lyrics": "Lyrics",
       "simpleLyrics": "Simple Lyrics",
-      "circle": "Circle"
+      "circle": "Circle",
+      "graph": "Graph",
+      "cover": "Cover",
+      "month": "Month",
+      "week": "Week"
     },
     "presets": {
       "minimal": {
@@ -1842,13 +2360,20 @@
       "no_contributions": "No contributions found"
     },
     "settings": {
+      "snakeLength": "Length",
+      "snakeSpeed": "Speed",
       "lyricsLines": "Lines",
       "lyricsAlignment": "Alignment",
+      "lyricsFontSize": "Font size",
       "usageStyle": "Style",
       "lineThickness": "Thickness",
       "visualizerStyle": "Visualizer style",
       "hideText": "Hide text",
-      "textContent": "Text"
+      "textContent": "Text",
+      "updateRate": "Updates per minute",
+      "perMinute": "/min",
+      "showVisualizer": "Show visualizer",
+      "muted": "Muted"
     },
     "align": {
       "left": "Left",
@@ -1864,6 +2389,31 @@
     },
     "text": {
       "placeholder": "Enter text"
+    },
+    "usageGraph": {
+      "average": "Avg",
+      "peak": "Peak"
+    },
+    "user": {
+      "lock": "Lock",
+      "uptime": "Up · {time}"
+    },
+    "uptime": {
+      "title": "Uptime",
+      "started": "Started",
+      "today": "On today",
+      "machine": "Machine",
+      "days": "d",
+      "hours": "h",
+      "minutes": "min"
+    },
+    "calendarFace": {
+      "week": "Week {week}"
+    },
+    "weather": {
+      "now": "Now",
+      "kmh": "km/h",
+      "mph": "mph"
     }
   },
   "cli": {
@@ -1890,25 +2440,6 @@
     "error_shell_qml_not_found": "Error: could not resolve path to shell.qml in {DIR}",
     "error_unknown_command": "Error: unknown command '{CMD}'.",
     "error_unknown_target": "Error: unknown target '{TARGET}'.",
-    "launch_help": {
-      "usage": "Usage: meander launch <start> [arguments...]",
-      "description": "Launch standalone components directly in runner mode.",
-      "available_targets": "Available targets:",
-      "target_start": "Launch the start setup interface"
-    },
-    "msg_help": {
-      "usage": "Usage: meander msg <command|workspace> [arguments...]",
-      "description": "Send layout, workspace, and window management messages directly.",
-      "available_commands": "Available messages:",
-      "cmd_workspace": "Switch to workspace <num> (append 'move' to send active window)",
-      "cmd_open": "Open a managed UI panel (network, guide, wallpaper, applauncher)",
-      "cmd_toggle": "Toggle a managed UI panel",
-      "cmd_close": "Close any active shell overlay"
-    },
-    "ipc_help": {
-      "usage": "Usage: meander ipc call <target> <method> [arguments...]",
-      "description": "Send an IPC call directly to the running quickshell instance."
-    },
     "scripts": {
       "exit": "Terminate graphical session and exit compositor",
       "lock": "Activate the lockscreen interface",
@@ -1926,7 +2457,8 @@
       "reboot": "Reboot the system",
       "poweroff": "Power off the system",
       "redactor": "Open or toggle the desktop widget layout editor",
-      "lock_redactor": "Toggle, open or close the lock screen layout editor"
+      "lock_redactor": "Toggle, open or close the lock screen layout editor",
+      "colorpicker": "Pick a color from the screen and copy it to the clipboard"
     },
     "usage_label": "Usage:",
     "config_desc": "Read and change settings (get, set, dump, path, edit)",
@@ -1942,7 +2474,240 @@
     "set_desc": "Change a setting (notifications, idle, dock, sfx, theme, lang, wallpaper)",
     "trigger_desc": "Run a one-off action (idle, notifications, theme, firstlaunch)",
     "settings_desc": "Open the settings window, optionally on a given tab",
-    "error_unknown_app": "Error: unknown app '{ID}'."
+    "error_unknown_app": "Error: unknown app '{ID}'.",
+    "update_desc": "Check, download, apply, or roll back Meander updates",
+    "update": {
+      "help_usage": "Usage: meander update [check|status|rollback] [options]",
+      "help_desc": "Check for, download, apply, or roll back Meander updates.",
+      "help_cmd_update": "Check, download, apply system steps if needed, and restart",
+      "help_cmd_check": "Check for available updates without downloading",
+      "help_cmd_status": "Show current updater status",
+      "help_cmd_rollback": "Roll back to the previous installed version",
+      "external_nix": "Meander is managed by Nix. Update your flake input to install the latest version.",
+      "external_package": "Meander is managed by your package manager. Update it through your package manager.",
+      "external_dev": "Meander is running from a development checkout. Pull changes with git.",
+      "needs_installer": "This installation needs the installer to switch to the self-updating layout. Run: {cmd}",
+      "checking": "Checking for updates...",
+      "check_failed": "Update check failed: {error}",
+      "up_to_date": "Meander {version} is already up to date.",
+      "available_simple": "Update available: {current} -> {version}",
+      "available_system": "Update available: {current} -> {version} (requires administrator steps: {reasons})",
+      "downloading": "Downloading Meander {version}...",
+      "busy": "Another update is already in progress.",
+      "stage_failed": "Update download failed: {error}",
+      "running_system_steps": "Running system update steps for Meander {version}...",
+      "system_failed": "System update steps failed: {error}",
+      "cancelled": "Update cancelled.",
+      "ready": "Meander {version} is ready.",
+      "restart_prompt": "Restart the shell now to finish the update? [Y/n]",
+      "restarting": "Restarting Meander...",
+      "next_login": "Update ready. It will apply at your next login.",
+      "no_previous": "No previous version is available to roll back to.",
+      "rolled_back": "Rolled back from {old} to {new}.",
+      "status_state": "State: {state}",
+      "status_kind": "Install type: {kind}",
+      "status_current": "Current version: {version}",
+      "status_target": "Target version: {version}",
+      "status_tier": "Tier: {tier}",
+      "status_error": "Error: {code} ({message})",
+      "status_log": "Log: {path}",
+      "repairing_links": "Repairing Meander command links. Administrator permission may be required.",
+      "links_repaired": "Command links repaired.",
+      "repair_failed": "Could not repair the command links.",
+      "requirements_missing": "Meander {version} still needs system components that didn't install. Check the warnings above, then run meander update again."
+    },
+    "timer_desc": "Start, pause or reset the countdown timer",
+    "stopwatch_desc": "Start, pause, lap or reset the stopwatch",
+    "pomodoro_desc": "Start, pause or skip pomodoro phases and change their lengths",
+    "error_invalid_duration": "Error: invalid duration: {VALUE}. Use 25, 25m, 1h30m, 90s or 05:00",
+    "error_stopwatch_not_running": "Error: the stopwatch is not running",
+    "error_value_range": "Error: {VALUE} is out of range, use {MIN} to {MAX}",
+    "help": {
+      "arguments": "Arguments:",
+      "targets": "Targets:",
+      "details": "Run 'meander <command> --help' for details on a command.",
+      "more": "Run 'meander {CMD} --help' for details.",
+      "start": "Start or resume",
+      "pause": "Pause",
+      "toggle": "Pause if running, otherwise start",
+      "verbose": "Print debug output",
+      "monitor": "Monitor to use",
+      "duration": "25 (minutes), 25m, 1h30m, 90s, 05:00 or 1:30:00",
+      "notifications_clear": "Clear all notifications",
+      "launch": {
+        "start": "Run the first-time setup wizard"
+      },
+      "settings": {
+        "open": "Open the settings, optionally on a tab and subtab",
+        "toggle": "Close the settings if they are open, otherwise open them",
+        "close": "Close the settings"
+      },
+      "msg": {
+        "workspace": "Switch to a workspace, or move the active window there with move",
+        "number": "Shorthand for workspace <num> [move]",
+        "open": "Open a panel, optionally on a subtab",
+        "toggle": "Open a panel, or close it if it is open",
+        "close": "Close any open overlay",
+        "airplane": "Toggle airplane mode (Wi-Fi and Bluetooth)",
+        "bar_autohide": "Toggle bar autohide",
+        "t_launcher": "App launcher",
+        "t_clipboard": "Clipboard history",
+        "t_network": "Network manager, optionally on a tab",
+        "t_volume": "Audio mixer and device picker",
+        "t_settings": "Settings, optionally on a tab",
+        "t_calendar": "Calendar, clock and schedule",
+        "t_music": "Media player controls",
+        "t_wallpaper": "Wallpaper picker",
+        "t_notifications": "Notification history",
+        "t_system": "System monitor and power controls"
+      },
+      "ipc": {
+        "call": "Call a method of a shell IPC target",
+        "show": "List the IPC targets and their methods"
+      },
+      "config": {
+        "get": "Print a setting. Keys use dots for nested values",
+        "set": "Change a setting. The value is read as JSON, otherwise as text",
+        "dump": "Print the whole settings file",
+        "path": "Print the settings file path",
+        "edit": "Open the settings file in $VISUAL or $EDITOR"
+      },
+      "info": {
+        "notifications": "Do not disturb",
+        "idle": "Idle state, caffeine, inhibitors and action timeouts",
+        "dock": "Dock visibility and autohide",
+        "sfx": "Whether interface sounds are muted",
+        "theme": "Active preset, wallpaper colors, themed apps and bundled presets",
+        "lang": "Active and available languages",
+        "wallpaper": "Current wallpaper path",
+        "monitors": "Active monitors with size and refresh rate",
+        "updates": "Installed version compared with the latest release",
+        "note": "Without a key, the whole group is printed as JSON."
+      },
+      "set": {
+        "dnd": "Do not disturb",
+        "caffeine": "Keep the screen awake",
+        "dock_enabled": "Show the dock",
+        "dock_autohide": "Hide the dock until it is hovered",
+        "sfx_mute": "Mute interface sounds",
+        "matugen": "Generate colors from the wallpaper",
+        "preset": "Apply a bundled preset and turn Matugen off",
+        "app": "Recolor an app with the shell palette",
+        "lang": "Change the interface language",
+        "wallpaper_path": "Set a wallpaper file",
+        "wallpaper_pick": "Pick a wallpaper from the wallpaper folder",
+        "wallpaper_playback": "Play or pause a video wallpaper",
+        "wallpaper_clear": "Remove the wallpaper",
+        "note_switch": "Switches without a value toggle.",
+        "note_screen": "The screen is a monitor name. Without one, every monitor changes.",
+        "note_transition": "Transitions: fade (default), wipe, circle, swipe, paint, wave, blinds, clock, hex, ink."
+      },
+      "trigger": {
+        "idle": "Run an idle action now",
+        "firstlaunch": "Run the first launch setup, or reset it so it runs again",
+        "theme_reload": "Reload the colors",
+        "theme_generate": "Generate colors from an image. The scheme is a Matugen scheme such as scheme-tonal-spot"
+      },
+      "timer": {
+        "start": "Start or resume. With a duration, start a new countdown",
+        "reset": "Stop and return to the preset length",
+        "set": "Stop and set a new preset length without starting",
+        "status": "Print the state as JSON, or one key: running, remaining, remainingMs, preset, presetMs"
+      },
+      "stopwatch": {
+        "lap": "Record a lap. Fails if the stopwatch is not running",
+        "reset": "Stop and clear the time and laps",
+        "status": "Print the state as JSON, or one key: running, elapsed, elapsedMs, laps"
+      },
+      "pomodoro": {
+        "start": "Start or resume the current phase",
+        "skip": "End the current phase and move to the next one",
+        "work": "Focus length in minutes",
+        "short": "Short break length in minutes",
+        "long": "Long break length in minutes",
+        "sessions": "Focus sessions before a long break",
+        "status": "Print the state as JSON, or one key: running, phase, remaining, remainingMs, session, work, short, long, sessions"
+      },
+      "lock": {
+        "static": "Lock right away, without the intro animation",
+        "reauth": "Restart password and fingerprint checks on the lock screen"
+      },
+      "redactor": {
+        "open": "Open the editor, optionally on a monitor with a widget selected"
+      },
+      "lock_redactor": {
+        "toggle": "Close the editor if it is open, otherwise open it (default)",
+        "open": "Open the editor, optionally on a monitor",
+        "close": "Close the editor"
+      },
+      "volume": {
+        "raise": "Raise the output volume by 5%",
+        "lower": "Lower the output volume by 5%",
+        "mute": "Mute or unmute the output",
+        "mic_raise": "Raise the microphone volume by 5%",
+        "mic_lower": "Lower the microphone volume by 5%",
+        "mic_mute": "Mute or unmute the microphone"
+      },
+      "brightness": {
+        "get": "Print the brightness in percent (default)",
+        "set": "Set the brightness in percent",
+        "raise": "Raise the brightness by 5%",
+        "lower": "Lower the brightness by 5%",
+        "backend": "Print the backend: backlight, ddc or none"
+      },
+      "weather": {
+        "current_temp": "Print the current temperature",
+        "current_icon": "Print the current weather icon",
+        "current_hex": "Print the current weather color",
+        "temp": "Print today's highest temperature",
+        "icon": "Print today's forecast icon",
+        "hex": "Print today's forecast color",
+        "json": "Print the forecast as JSON, refreshing it when it is old",
+        "getdata": "Download a fresh forecast",
+        "nav": "Show the next or previous day in the forecast",
+        "view_listener": "Print the shown forecast day now and on every change",
+        "unit": "Temperature unit: °C, °F or K",
+        "location": "Use these coordinates instead of the saved location"
+      },
+      "location": {
+        "refresh": "Look up the location again instead of using the saved one"
+      },
+      "location_manual": {
+        "coords": "Save these coordinates, find the place and time zone, and refresh the weather"
+      },
+      "screenshot": {
+        "full": "Capture the focused monitor right away",
+        "edit": "Open the capture in the Satty editor",
+        "record": "Start or stop a screen recording",
+        "scan_qr": "Scan the selected area for QR codes",
+        "ocr": "Copy the text in the selected area",
+        "color_picker": "Open the color picker",
+        "geometry": "Area to capture",
+        "backend": "Recording backend",
+        "desk_vol": "Desktop audio volume in recordings",
+        "desk_mute": "Mute desktop audio in recordings",
+        "mic_vol": "Microphone volume in recordings",
+        "mic_mute": "Mute the microphone in recordings",
+        "mic_dev": "Microphone to record",
+        "copy_color": "Copy a color and show it in a notification",
+        "color_formats": "Other formats of that color to show in the notification",
+        "quiet": "Copy the color without a notification",
+        "source": "Crop this captured image instead of capturing again",
+        "crop": "Area of the source image to keep",
+        "logical_size": "Screen size that the crop area refers to",
+        "note": "Without options, the selection overlay opens."
+      },
+      "gamma": {
+        "set": "Set the temperature (1000-10000 K). With auto, it is the night temperature of the day and night schedule",
+        "apply": "Change several outputs at once. The action is a temperature, reset or auto:<night temperature>",
+        "reset": "Go back to 6500 K and turn the schedule off",
+        "status": "Print running or stopped",
+        "start": "Start meander-gamma if it is not running",
+        "stop": "Stop meander-gamma",
+        "note_output": "Without an output, every output changes.",
+        "note_schedule": "Without coordinates, or with 0 0, the schedule switches to night at 19:00 and to day at 06:30."
+      }
+    }
   },
   "daemon": {
     "already_running": "Daemon is already running. Exiting...",
@@ -1957,31 +2722,26 @@
       "cmd_status": "Check running status of the daemon service",
       "options": "Options:",
       "opt_verbose": "Enable verbose output logging",
+      "opt_vulkan": "Render the shell with Vulkan instead of OpenGL",
       "opt_version": "Show version information and exit",
       "opt_help": "Show this help message and exit",
       "stopped": "Meander daemon stopped.",
       "status_running": "Meander daemon is running (PID: {PID}).",
       "status_stopped": "Meander daemon is not running.",
       "unknown_arg": "Unknown argument: {ARG}"
-    },
-    "app_name": "Meander",
-    "easyeffects": {
-      "title": "EasyEffects is still enabled",
-      "body": "Meander now has its own audio engine, and EasyEffects can interfere with it. If you only used EasyEffects for Meander, stop it from starting at login."
     }
   },
   "installer": {
     "auth": {
-      "enter_code": "Enter installation access code: ",
-      "error_interactive": "Error: Interactive terminal required for authentication.",
-      "error_empty": "Authentication failed: Access code cannot be empty.",
-      "error_default": "Authentication failed: Invalid or exhausted access code.",
       "error_failed": "Authentication failed.",
-      "access_granted": "Access granted. ({active}/{max} users activated this code)"
+      "title": "Administrator privileges required",
+      "prompt": "Enter your sudo password to continue",
+      "verifying": "Verifying credentials...",
+      "hint": "Press Enter to authenticate or Esc to go back"
     },
     "os": {
       "error_root": "Error: Do not run this script directly with root/sudo. Run as normal user.",
-      "error_unsupported": "Unsupported OS ({os}). Meander strictly supports arch linux and derivatives.",
+      "error_unsupported": "Unsupported OS ({os}). Meander supports Arch Linux, Fedora, Void Linux, Gentoo, and their derivatives.",
       "error_not_found": "Cannot detect OS. /etc/os-release not found.",
       "unknown_cpu": "Unknown CPU",
       "unknown_gpu": "Unknown / virtual machine",
@@ -2008,16 +2768,12 @@
       "installed": " (installed)",
       "not_installed": " (not installed)",
       "done": "Done",
-      "compositors_prompt": " Compositor setup > ",
-      "compositors_header": " Toggle supported compositors, then select done ",
       "sddm_title": "=== Display manager (SDDM) setup ===",
       "sddm_detected_active": "Detected active/enabled display manager: {dm}",
       "sddm_detected_none": "Detected active/enabled display manager: None",
       "sddm_opt_install": "Install and configure SDDM (material you theme)",
       "sddm_opt_disable": "Disable and remove '{dm}'",
       "sddm_opt_wayland": "Force wayland backend",
-      "sddm_prompt": " SDDM setup > ",
-      "sddm_header": " Toggle options, then select done ",
       "target_compositor_none": "Target compositor [required - none selected]",
       "target_compositor_selected": "Target compositor [{comps}]",
       "target_compositor_req": "Target compositor ({label}) [required]",
@@ -2031,8 +2787,12 @@
       "menu_reinstall": "Reinstall",
       "menu_install": "Install",
       "menu_exit": "Exit",
-      "main_menu_prompt": " Main menu > ",
-      "main_menu_header": " Use arrow keys to navigate, enter to select ",
+      "menu_uninstall": "Uninstall",
+      "uninstall_title": "Are you sure you want to uninstall Meander?",
+      "uninstall_removes": "This removes the shell, meander-core, meander-audio, meander-gamma, the SDDM theme and your Meander settings, state and cache, and resets themed apps, Qt and SDDM to their system defaults.",
+      "uninstall_keeps": "Ski, compositors, compositor configs, wallpapers and system packages are left untouched.",
+      "uninstall_cancel": "No, go back",
+      "uninstall_confirm": "Yes, uninstall Meander",
       "error_no_compositor": "You must choose at least one supported compositor before proceeding.",
       "tagline": "A desktop shell built for you",
       "support_creator": "Support the creator:",
@@ -2040,13 +2800,113 @@
       "installed_success": "✔ Meander {ver} ({commit}) installed successfully.",
       "failed_packages": "The following packages encountered errors during installation:",
       "restart_prompt": "Restart your compositor or run 'meanderd start' to begin.",
-      "ask_reboot": "Do you want to restart? [y/n] "
+      "ask_reboot": "Do you want to restart? [y/n] ",
+      "section_system": "System",
+      "section_links": "Links",
+      "section_config": "Configuration",
+      "section_actions": "Actions",
+      "mode_fresh": "Fresh install",
+      "mode_current": "Update",
+      "mode_legacy": "Legacy migration",
+      "status_enabled": "Enabled",
+      "status_disabled": "Disabled",
+      "status_yes": "Yes",
+      "status_no": "No",
+      "status_wayland": "Wayland",
+      "status_x11": "X11 / default",
+      "status_full_pack": "Full pack",
+      "status_random_pack": "3 random",
+      "status_none_selected": "None selected",
+      "status_missing_count": "{missing} missing",
+      "status_all_installed": "All installed",
+      "action_inspect": "Inspect",
+      "action_configure": "Configure",
+      "action_toggle": "Toggle",
+      "pkg_title": "Package installation overview",
+      "pkg_tab_all": "All",
+      "pkg_tab_missing": "Missing",
+      "pkg_tab_installed": "Installed",
+      "pkg_search_placeholder": "Press / to filter packages",
+      "pkg_search_empty": "No packages match your filter",
+      "pkg_badge_installed": "Installed",
+      "pkg_badge_missing": "Will install",
+      "pkg_summary": "{total} total · {installed} installed · {missing} to install",
+      "compositors_subtitle": "{count} selected",
+      "compositors_hint": "Space or Enter to toggle · Esc when finished",
+      "sddm_hint": "Left/Right or Enter to toggle · Esc when finished",
+      "preview_badge": "Preview · no changes",
+      "preview_state_hint": "Cycle mode",
+      "preview_reboot_notice": "Preview mode: system restart skipped.",
+      "hint_navigate": "Navigate",
+      "hint_switch": "Switch / toggle",
+      "hint_select": "Select",
+      "hint_quit": "Quit",
+      "hint_back": "Back",
+      "hint_search": "Search",
+      "hint_filter": "Filter",
+      "hint_toggle_log": "Toggle log",
+      "hint_scroll": "Scroll",
+      "progress_installing": "Installing Meander",
+      "progress_updating": "Updating Meander",
+      "progress_reinstalling": "Reinstalling Meander",
+      "progress_uninstalling": "Uninstalling Meander",
+      "progress_step_of": "Step {current} of {total}",
+      "progress_steps_title": "Installation steps",
+      "progress_output_title": "Live output",
+      "progress_waiting_input": "Input required — type response and press Enter",
+      "progress_skipped": "Skipped",
+      "progress_failed_title": "Step failed",
+      "progress_retry": "Retry step",
+      "progress_continue": "Continue anyway",
+      "progress_abort": "Exit installer",
+      "progress_log_saved": "Full log saved to {path}",
+      "complete_title_install": "Installation complete",
+      "complete_title_update": "Update complete",
+      "complete_title_reinstall": "Reinstallation complete",
+      "complete_title_uninstall": "Uninstallation complete",
+      "complete_summary": "Summary",
+      "complete_version": "Version",
+      "complete_compositors": "Compositors",
+      "complete_sddm": "SDDM",
+      "complete_wallpapers": "Wallpapers",
+      "complete_duration": "Elapsed time",
+      "btn_restart": "Restart now",
+      "btn_exit": "Exit to shell",
+      "btn_return_menu": "Back to menu",
+      "terminal_too_small": "Terminal window is too small. Resize to at least {cols}×{rows}.",
+      "social": "Social:",
+      "compositors_row": "Target compositors",
+      "packages_row": "Package overview",
+      "pkg_count_short": "{count} pkgs",
+      "hint_fast_forward": "Fast-forward",
+      "preview_mode_switched": "Preview mode: {mode}",
+      "self_update_hint": "Next time, run meander update or just restart when the shell tells you an update is ready."
+    },
+    "steps": {
+      "prepare": "Prepare telemetry and environment",
+      "migrate": "Migrate legacy configuration",
+      "backup": "Back up existing compositor configs",
+      "deps": "Install system packages and fonts",
+      "ski": "Install Ski file manager",
+      "audio": "Install Meander audio engine",
+      "gamma": "Install Meander blue light filter",
+      "core": "Install Meander core services",
+      "deploy": "Deploy shell and compositor configs",
+      "sddm": "Configure SDDM display manager",
+      "wallpapers": "Install wallpaper pack",
+      "config": "Initialize settings and services",
+      "finalize": "Save version state and finish",
+      "uninstall_stop": "Stop Meander and daemons",
+      "uninstall_reset": "Reset app themes and Qt defaults",
+      "uninstall_remove": "Remove Meander files and configs"
     },
     "deps": {
       "syncing": "Synchronizing and updating system packages (pacman -syyu)...",
+      "syncing_portage": "Synchronizing Portage tree...",
       "enabling_copr": "Enabling COPR repository {repo}...",
       "enabling_terra": "Enabling the Terra repository...",
       "enabling_repo": "Enabling repository {repo}...",
+      "enabling_overlay": "Enabling Gentoo overlay {repo}...",
       "all_installed": "-> All packages are already installed! Skipping package download phase.",
       "missing_count": "-> Found {count} missing packages to install.",
       "installing_title": "Installing system packages and dependencies...",
@@ -2081,7 +2941,10 @@
       "sddm_no_wayland_compositor": "No supported Wayland greeter compositor found (kwin_wayland/weston), falling back to X11 for SDDM.",
       "sddm_no_xorg": "Xorg not found, using {compositor} for SDDM.",
       "sddm_no_backend": "Neither Xorg nor a supported Wayland greeter compositor (kwin_wayland/weston) was found in /usr/local/bin, /usr/bin or /bin.",
-      "sddm_skipped": "Skipping SDDM setup: no usable display server or greeter compositor found. The current display manager is left unchanged."
+      "sddm_skipped": "Skipping SDDM setup: no usable display server or greeter compositor found. The current display manager is left unchanged.",
+      "waiting_lock": "Waiting for a background update to finish...",
+      "links_failed": "Could not create the command links in {dir}. Run meander update to repair them.",
+      "keyboard_options_lost": "Could not keep these keyboard options: {options}"
     },
     "gamma": {
       "installing": "Installing the Meander blue light filter...",
@@ -2100,27 +2963,30 @@
       "download_failed": "Could not download the Meander core services, skipping. You can install them later from github.com/AyushKr2003/meander-core.",
       "checksum_failed": "The core services download failed its checksum check, skipping.",
       "unsupported_arch": "Prebuilt core services packages exist only for x86_64, skipping."
+    },
+    "wallpapers": {
+      "downloading": "Downloading wallpaper pack...",
+      "installing": "Installing wallpapers",
+      "up_to_date": "-> Wallpaper pack {version} is already installed.",
+      "download_failed": "Could not download the wallpaper pack, skipping. You can download it later from github.com/ilyamiro/shell-wallpapers.",
+      "extract_failed": "Could not unpack the wallpaper archive, skipping.",
+      "checksum_failed": "Wallpaper pack download failed its checksum check, skipping."
+    },
+    "uninstall": {
+      "stopping": "Stopping Meander and its daemons...",
+      "resetting": "Resetting app themes to system defaults...",
+      "removing": "Removing Meander files...",
+      "done": "Meander has been uninstalled. Remove its autostart line from your compositor config if you no longer need it."
+    },
+    "self_update": {
+      "sudo_prompt": "Administrator permission is required to finish system update steps.",
+      "sudo_cancelled": "Administrator authentication failed or was cancelled.",
+      "lock_failed": "Could not acquire the update lock.",
+      "system_done": "System update steps finished."
+    },
+    "service": {
+      "network_conflict": "Skipping NetworkManager setup because another network service is already active or enabled ({services})."
     }
-  },
-  "translator": {
-    "title": "Translator",
-    "status_translating": "Translating...",
-    "speed": "Speed: ",
-    "detected": "Detected: ",
-    "input_label": "Source text",
-    "placeholder": "Type, paste, or speak text here...",
-    "chars": "chars",
-    "translation_label": "Translation",
-    "empty_prompt": "Translation will appear here instantly...",
-    "recent": "Recent:",
-    "failed": "No translation available",
-    "quick_settings": "Quick replace settings",
-    "replace_settings_title": "Quick selection replace",
-    "replace_settings_desc": "Translates selected text and replaces in-place",
-    "auto_paste": "Auto-paste translated text",
-    "auto_paste_sub": "If disabled — translation is only copied to clipboard",
-    "keep_clipboard": "Keep translation in clipboard",
-    "keep_clipboard_sub": "If disabled — original clipboard content is restored after paste"
   },
   "datetime": {
     "full_date": "dddd, MMMM dd",
@@ -2129,7 +2995,15 @@
     "yesterday": "Yesterday {time}"
   },
   "common": {
-    "select": "Select..."
+    "select": "Select...",
+    "color": {
+      "hex": "Hex",
+      "rgb": "RGB",
+      "hsl": "HSL",
+      "title": "Pick a color",
+      "apply": "Apply"
+    },
+    "cancel": "Cancel"
   },
   "gov_alerts": {
     "status": {
@@ -2264,6 +3138,32 @@
       "title": "Fog",
       "today": "Fog today. High {max}, low {min}.",
       "tomorrow": "Fog tomorrow. High {max}, low {min}."
+    }
+  },
+  "osd": {
+    "keyboard_layout": "Keyboard layout",
+    "airplane_mode": "Airplane mode",
+    "capslock": "Caps lock",
+    "numlock": "Num lock",
+    "on": "On",
+    "off": "Off"
+  },
+  "whatsnew": {
+    "title": "What's new",
+    "exit": "Exit",
+    "notes": {
+      "cli_timers": "Timer, stopwatch and Pomodoro commands in the CLI",
+      "cli_help": "Translated --help for every meander command",
+      "bangla": "Bangla translation",
+      "fixes": "Bug fixes and performance improvements"
+    },
+    "christmas": {
+      "question": "Apply the Christmas preset?",
+      "description": "Festive colors, a snowy wallpaper and decorations across the whole shell. You can switch back anytime in Settings.",
+      "applied": "Merry Christmas!",
+      "yes": "Yes, make it festive",
+      "title": "Christmas update",
+      "no": "No thanks"
     }
   }
 }

@@ -12,7 +12,8 @@ indexes). Pins are Meander's and are kept as whole entries in
 <cache-dir>/pins.json, so a pinned entry outlives Omarchy's history cap.
 
     list OFFSET LIMIT   JSON [{id, content, type, pinned}], pinned first
-    decode ID           the full text (or the image path) on stdout
+    text ID             the full text (or the image path) on stdout; also `decode`
+    watch               one JSON line now and per change of the history or pins
     copy ID             put the entry on the clipboard
     pin ID              toggle the pin
     delete ID           remove from Omarchy's history and the pins
@@ -24,6 +25,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 STATE = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
 HISTORY = os.path.join(STATE, "omarchy", "clipboard-history.json")
@@ -140,6 +142,30 @@ def cmd_wipe(cache):
     return 0
 
 
+def watch(cache):
+    """The panel re-reads the list on every line. Omarchy replaces the file on
+    each copy, so its stamp is enough."""
+    def stamp():
+        out = []
+        for p in (HISTORY, pins_path(cache)):
+            try:
+                s = os.stat(p)
+                out.append((s.st_mtime_ns, s.st_ino, s.st_size))
+            except OSError:
+                out.append(None)
+        return out
+    last, revision = None, 0
+    try:
+        while True:
+            now = stamp()
+            if now != last:
+                last, revision = now, revision + 1
+                print(json.dumps({"revision": revision}), flush=True)
+            time.sleep(0.7)
+    except (BrokenPipeError, KeyboardInterrupt):
+        return 0
+
+
 def main(argv):
     cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "meander", "clipboard")
     if "--cache-dir" in argv:
@@ -156,7 +182,9 @@ def main(argv):
         limit = int(args[1]) if len(args) > 1 and args[1].isdigit() else 50
         cmd_list(cache, offset, limit)
         return 0
-    if cmd == "decode" and args:
+    if cmd == "watch":
+        return watch(cache)
+    if cmd in ("decode", "text") and args:
         e = find(cache, args[0])
         if not e:
             return 1

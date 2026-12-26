@@ -8,12 +8,14 @@
 # hyprsunset applies one temperature to every output, so --output is accepted
 # and ignored.
 #
-#   start | status | quit
+#   start | running | status | quit
 #   set [--output NAME] --temperature K
 #   reset [--output NAME]
 #   location LAT LON | location clear
 #   fallback DAY_START NIGHT_START          (HH:MM, used without a location)
 #   auto on [--output NAME] --day K --night K | auto off
+#   apply [--location LAT,LON|clear] [--fallback DAY,NIGHT] [NAME=]SPEC...
+#       SPEC: K, auto:DAY:NIGHT or reset; the first that isn't reset wins
 
 set -uo pipefail
 
@@ -92,7 +94,27 @@ case "$cmd" in
         echo running
         mode=$(jq -r '.mode // "off"' "$STATE"); echo "mode $mode"
         ;;
+    running) pgrep -x hyprsunset >/dev/null ;;
     quit) stop_schedule ;;
+    apply)
+        spec=reset
+        while (( $# )); do
+            case "$1" in
+                --location)
+                    if [[ ${2:-} == clear ]]; then "$SELF" location clear
+                    else "$SELF" location "${2%%,*}" "${2##*,}" || exit 1
+                    fi
+                    shift 2 ;;
+                --fallback) "$SELF" fallback "${2%%,*}" "${2##*,}" || exit 1; shift 2 ;;
+                *) [[ $spec == reset ]] && spec="${1#*=}"; shift ;;
+            esac
+        done
+        case "$spec" in
+            reset) exec "$SELF" reset ;;
+            auto:*:*) spec="${spec#auto:}"; exec "$SELF" auto on --day "${spec%%:*}" --night "${spec##*:}" ;;
+            *) exec "$SELF" set --temperature "$spec" ;;
+        esac
+        ;;
     set)
         k=$(opt temperature "$@") || exit 2
         [[ $k =~ ^[0-9]+$ ]] || exit 2
@@ -130,6 +152,6 @@ case "$cmd" in
         state_set --argjson d "$day" --argjson n "$night" '.mode = "auto" | .day = $d | .night = $n'
         start_schedule
         ;;
-    -h|--help|"") sed -n '2,16p' "$SELF" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|"") sed -n '2,18p' "$SELF" | sed 's/^# \{0,1\}//' ;;
     *) exit 2 ;;
 esac

@@ -166,7 +166,7 @@ it with Serpantinum's latest release and master.
 ## Credits and license
 
 Meander is a fork of [Serpantinum](https://github.com/ilyamiro/serpantinum)
-2.4.2 by Illia Miroshnichenko ([@ilyamiro](https://github.com/ilyamiro)) and its
+2.7.4 by Illia Miroshnichenko ([@ilyamiro](https://github.com/ilyamiro)) and its
 contributors, ported to Omarchy by [@AyushKr2003](https://github.com/AyushKr2003).
 Like Serpantinum it is licensed under the GNU Affero General Public License
 version 3 or later; see [LICENSE.md](LICENSE.md) and [THIRD_PARTY.md](THIRD_PARTY.md).

@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 import Quickshell.Io
+import Quickshell.Services.Notifications
 import "../"
 
 Item {
@@ -12,7 +12,6 @@ Item {
     property int popupCounter: 0
     property bool isStartup: true
     property bool sysPanelOpen: false
-    property real lastNotifTime: 0
     property bool _isBatchUpdating: false
 
     ListModel { id: historyModel }
@@ -30,6 +29,37 @@ Item {
         "slack": "slack",
         "spotify": "spotify"
     })
+
+    readonly property var notificationTypes: [
+        { id: "weather", file: "Weather.qml", minTimeoutMs: 0, appNames: ["weather"], imagePattern: /weather-kind-/ },
+        { id: "battery", file: "Battery.qml", minTimeoutMs: 10000, appNames: [], imagePattern: /battery-kind-/ },
+        { id: "screenshot", file: "Screenshot.qml", minTimeoutMs: 0, appNames: ["screenshot", "screen recorder"], imagePattern: null },
+        { id: "update", file: "Update.qml", minTimeoutMs: 0, appNames: ["update", "updater", "meander updater"], imagePattern: null },
+        { id: "bluetooth", file: "Bluetooth.qml", minTimeoutMs: 0, appNames: ["bluetooth"], imagePattern: null }
+    ]
+
+    function resolveType(notif, basePrefix) {
+        let prefix = (basePrefix !== undefined && basePrefix !== null) ? String(basePrefix) : "types/";
+        let app = notif ? String(notif.appName || notif.displayName || "").toLowerCase().trim() : "";
+        let img = notif ? String(notif.image || notif.imagePath || "") : "";
+        for (let i = 0; i < root.notificationTypes.length; i++) {
+            let desc = root.notificationTypes[i];
+            let appMatch = desc.appNames.indexOf(app) !== -1;
+            let imgMatch = desc.imagePattern ? desc.imagePattern.test(img) : false;
+            if (appMatch || imgMatch) {
+                return {
+                    id: desc.id,
+                    componentUrl: prefix + desc.file,
+                    minTimeoutMs: desc.minTimeoutMs
+                };
+            }
+        }
+        return {
+            id: "default",
+            componentUrl: prefix + "Default.qml",
+            minTimeoutMs: 0
+        };
+    }
 
     signal popupAdded(int uid, var notif)
 
@@ -227,13 +257,14 @@ Item {
     function resolveApp(n) {
         if (!n) return { groupKey: "system", displayName: "System", icon: "", desktopEntry: null };
 
+        let withIcon = app => Object.assign({}, app, { icon: n.appIcon || n.iconPath || app.icon });
         let rawAppName = n.appName || "";
         let appName = rawAppName.toLowerCase().trim();
         appName = appName.replace(/\s*(canary|beta|nightly|-git|git|dev|development)\s*$/g, "");
 
         let desktopEntry = (n.desktopEntry || "").trim();
         let key = (desktopEntry + "|" + appName);
-        if (_resolveCache[key] !== undefined) return _resolveCache[key];
+        if (_resolveCache[key] !== undefined) return withIcon(_resolveCache[key]);
 
         let entry = null;
         if (desktopEntry) {
@@ -251,11 +282,11 @@ Item {
         let resolved = {
             groupKey: entry ? entry.id : (appName || "system"),
             displayName: entry ? entry.name : (rawAppName || "System"),
-            icon: n.appIcon || (entry ? entry.icon : ""),
+            icon: entry ? entry.icon : "",
             desktopEntry: entry
         };
         _resolveCache[key] = resolved;
-        return resolved;
+        return withIcon(resolved);
     }
 
     function markGroupRead(groupKey) {
@@ -297,7 +328,7 @@ Item {
         for (let i = 0; i < historyModel.count; i++) {
             let nData = historyModel.get(i);
             if (!nData) continue;
-            let n = root.liveNotifs[nData.uid] || nData.notif;
+            let n = root.liveNotifs[nData.uid];
             let resolved = resolveApp(n || nData);
             let gKey = resolved.groupKey;
 
@@ -413,6 +444,16 @@ Item {
         }
     }
 
+    function trimHistory() {
+        while (historyModel.count > root.historyLimit) {
+            let uid = historyModel.get(historyModel.count - 1).uid;
+            let n = root.liveNotifs[uid];
+            delete root.liveNotifs[uid];
+            historyModel.remove(historyModel.count - 1, 1);
+            if (n) n.expire();
+        }
+    }
+
     function clearNotifications(): void {
         root._isBatchUpdating = true;
         let live = root.liveNotifs;
@@ -480,10 +521,10 @@ Item {
         for (let i = historyModel.count - 1; i >= 0; i--) {
             let nData = historyModel.get(i);
             if (!nData) continue;
-            let n = root.liveNotifs[nData.uid] || nData.notif;
+            let n = root.liveNotifs[nData.uid];
             let resolved = resolveApp(n || nData);
             let gKey = resolved.groupKey;
-            
+
             if (nData.urgency === 2) {
                 gKey += "_crit_" + nData.uid;
             }
@@ -503,6 +544,134 @@ Item {
         rebuildGroups();
     }
 
+    function invokeAction(n, identifier) {
+        if (!n || !n.actions) return;
+        let id = String(identifier || "");
+        for (let i = 0; i < n.actions.length; i++) {
+            if (n.actions[i].identifier === id) {
+                n.actions[i].invoke();
+                break;
+            }
+        }
+        if (id.startsWith("open-folder:")) {
+            let dir = "";
+            try {
+                dir = decodeURIComponent(id.substring(12));
+            } catch (e) { console.warn("NotificationManager: decoding folder path failed", e); }
+            if (dir !== "") {
+                AppMatcher.execDetached(["xdg-open", dir + "/"]);
+            }
+        } else if (id.startsWith("open-settings:")) {
+            Quickshell.execDetached(["bash", Caching.meanderDir + "/scripts/settings.sh", "open", id.substring(14)]);
+        }
+    }
+
+    function notificationData(n, uid) {
+        let extractedActions = [];
+        if (n.actions) {
+            for (let i = 0; i < n.actions.length; i++) {
+                extractedActions.push({
+                    "id": n.actions[i].identifier || "",
+                    "text": n.actions[i].text || n.actions[i].name || I18n.t("notifications.types.default.action", "Action")
+                });
+            }
+        }
+
+        let imageVal = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
+        // Omarchy's battery service warns (omarchy-battery-low, icon
+        // battery-caution) instead of SysNotif: give it upstream's
+        // illustrated low-battery card (types/Battery.qml).
+        if (imageVal === "battery-caution") imageVal = "battery-kind-low";
+
+        // What the icon slot needs to choose as Omarchy does (NotifIcons):
+        // the sender's raw image, its desktop-entry hint, the glyph hint.
+        let glyphHint = "";
+        try { glyphHint = n.hints && typeof n.hints["omarchy-glyph"] === "string" ? n.hints["omarchy-glyph"] : ""; } catch (e) {}
+
+        // No "notif" here: the live object is in liveNotifs, and rows
+        // restored from disk have none. Every row keeps the same roles,
+        // since a QObject role added to a ListModel that already holds
+        // rows crashes it (QQmlListModel::data).
+        return {
+            "appName":     n.appName !== "" ? n.appName : "System",
+            "summary":     n.summary !== "" ? n.summary : I18n.t("notifications.types.default.fallback_summary", "Notification"),
+            "body":        n.body !== "" ? n.body : "",
+            "iconPath":    n.appIcon !== "" ? n.appIcon : "",
+            "image":       imageVal,
+            "imagePath":   imageVal,
+            "senderImage": n.image ? String(n.image) : "",
+            "desktopEntry": n.desktopEntry ? String(n.desktopEntry) : "",
+            "glyph":       glyphHint,
+            "actionsJson": JSON.stringify(extractedActions),
+            "hasActions":  extractedActions.length > 0,
+            "uid":         uid,
+            "timestamp":   Date.now(),
+            "urgency":     n.urgency,
+            "read":        false
+        };
+    }
+
+    function popupData(notifData) {
+        let resolved = resolveApp(root.liveNotifs[notifData.uid] || notifData);
+        return {
+            "uid":           notifData.uid,
+            "latestUid":     notifData.uid,
+            "uidsJson":      JSON.stringify([notifData.uid]),
+            "groupKey":      resolved.groupKey,
+            "appName":       resolved.displayName,
+            "displayName":   resolved.displayName,
+            "icon":          resolved.icon || notifData.iconPath,
+            "image":         notifData.image,
+            "imagePath":     notifData.imagePath,
+            "senderImage":   notifData.senderImage,
+            "desktopEntry":  notifData.desktopEntry,
+            "glyph":         notifData.glyph,
+            "summary":       notifData.summary,
+            "body":          notifData.body,
+            "combinedBody":  notifData.body,
+            "messagesJson":  JSON.stringify(notifData.body !== "" ? [notifData.body] : []),
+            "messagesCount": 1,
+            "iconPath":      notifData.iconPath,
+            "actionsJson":   notifData.actionsJson,
+            "hasActions":    notifData.hasActions,
+            "notif":         root.liveNotifs[notifData.uid] || null,
+            "urgency":       notifData.urgency,
+            "timestamp":     notifData.timestamp
+        };
+    }
+
+    function showPopup(notifData) {
+        if (root.isStartup || root.sysPanelOpen) return;
+        popupsModel.insert(0, root.popupData(notifData));
+        root.popupAdded(notifData.uid, root.liveNotifs[notifData.uid] || null);
+    }
+
+    function indexOfUid(model, uid) {
+        for (let i = 0; i < model.count; i++) {
+            if (model.get(i).uid === uid) return i;
+        }
+        return -1;
+    }
+
+    function refreshNotification(uid) {
+        let n = root.liveNotifs[uid];
+        let index = root.indexOfUid(historyModel, uid);
+        if (!n || index === -1) return;
+
+        let notifData = root.notificationData(n, uid);
+        let textChanged = historyModel.get(index).summary !== notifData.summary || historyModel.get(index).body !== notifData.body;
+        historyModel.set(index, notifData);
+        historyModel.move(index, 0, 1);
+        root.rebuildGroups();
+
+        let popupIndex = root.indexOfUid(popupsModel, uid);
+        if (popupIndex !== -1) {
+            popupsModel.set(popupIndex, root.popupData(notifData));
+        } else if (textChanged) {
+            root.showPopup(notifData);
+        }
+    }
+
     function removePopup(uid) {
         if (!popupsModel || popupsModel.count === 0) return;
         for (let i = popupsModel.count - 1; i >= 0; i--) {
@@ -515,7 +684,7 @@ Item {
                     if (Array.isArray(uList) && uList.indexOf(uid) !== -1) {
                         matches = true;
                     }
-                } catch (e) {}
+                } catch (e) { console.warn("NotificationManager: parsing grouped notification ids failed", e); }
             }
             if (matches) {
                 if (i < popupsModel.count) {
@@ -539,27 +708,14 @@ Item {
         imageSupported: true
 
         onNotification: (n) => {
-            let now = Date.now();
-            if (n.urgency !== 2 && now - root.lastNotifTime < 100) {
-                return;
-            }
-            root.lastNotifTime = now;
-
             n.tracked = true;
-
-            let extractedActions = [];
-            if (n.actions) {
-                for (let i = 0; i < n.actions.length; i++) {
-                    extractedActions.push({
-                        "id": n.actions[i].identifier || "",
-                        "text": n.actions[i].text || n.actions[i].name || "Action"
-                    });
-                }
-            }
 
             root.popupCounter++;
             let currentUid = root.popupCounter;
             root.liveNotifs[currentUid] = n;
+
+            let refresh = () => root.refreshNotification(currentUid);
+            [n.summaryChanged, n.bodyChanged, n.imageChanged, n.appIconChanged, n.actionsChanged, n.urgencyChanged].forEach(changed => changed.connect(() => Qt.callLater(refresh)));
 
             if (n.closed) {
                 // Upstream removed the entry here; it stays in the history
@@ -580,78 +736,15 @@ Item {
                 });
             }
 
-            let hasAct = extractedActions.length > 0;
-            let resolved = resolveApp(n);
+            let notifData = root.notificationData(n, currentUid);
 
-            let summaryText = n.summary !== "" ? n.summary : "No Title";
-            let bodyText = n.body !== "" ? n.body : "";
-            let imageVal = (n.image ? n.image.toString() : "") || (n.imagePath ? n.imagePath.toString() : "") || (n.appIcon ? n.appIcon.toString() : "");
-            // Omarchy's battery service warns (omarchy-battery-low, icon
-            // battery-caution) instead of SysNotif: give it upstream's
-            // illustrated low-battery card (types/Battery.qml).
-            if (imageVal === "battery-caution") imageVal = "battery-kind-low";
-
-            // What the icon slot needs to choose as Omarchy does (NotifIcons):
-            // the sender's raw image, its desktop-entry hint, the glyph hint.
-            let senderImage = n.image ? String(n.image) : "";
-            let desktopEntryHint = n.desktopEntry ? String(n.desktopEntry) : "";
-            let glyphHint = "";
-            try { glyphHint = n.hints && typeof n.hints["omarchy-glyph"] === "string" ? n.hints["omarchy-glyph"] : ""; } catch (e) {}
-
-            let notifData = {
-                "appName":     n.appName !== "" ? n.appName : "System",
-                "summary":     summaryText,
-                "body":        bodyText,
-                "iconPath":    n.appIcon !== "" ? n.appIcon : "",
-                "image":       imageVal,
-                "imagePath":   imageVal,
-                "senderImage": senderImage,
-                "desktopEntry": desktopEntryHint,
-                "glyph":       glyphHint,
-                "actionsJson": JSON.stringify(extractedActions),
-                "hasActions":  hasAct,
-                "uid":         currentUid,
-                // No "notif" here: the live object is in liveNotifs, and rows
-                // restored from disk have none. Every row keeps the same roles,
-                // since a QObject role added to a ListModel that already holds
-                // rows crashes it (QQmlListModel::data).
-                "timestamp":   now,
-                "urgency":     n.urgency,
-                "read":        false
-            };
-
+            root._isBatchUpdating = true;
             historyModel.insert(0, notifData);
-            if (historyModel.count > root.historyLimit) root.pruneHistory();
+            root.trimHistory();
+            root._isBatchUpdating = false;
+            root.rebuildGroups();
 
-            if (!root.isStartup && !root.sysPanelOpen) {
-                let newPopup = {
-                    "uid":           currentUid,
-                    "latestUid":     currentUid,
-                    "uidsJson":      JSON.stringify([currentUid]),
-                    "groupKey":      resolved.groupKey,
-                    "appName":       resolved.displayName,
-                    "displayName":   resolved.displayName,
-                    "icon":          resolved.icon || notifData.iconPath,
-                    "image":         imageVal,
-                    "imagePath":     imageVal,
-                    "senderImage":   senderImage,
-                    "desktopEntry":  desktopEntryHint,
-                    "glyph":         glyphHint,
-                    "summary":       summaryText,
-                    "body":          bodyText,
-                    "combinedBody":  bodyText,
-                    "messagesJson":  JSON.stringify(bodyText !== "" ? [bodyText] : []),
-                    "messagesCount": 1,
-                    "iconPath":      notifData.iconPath,
-                    "actionsJson":   JSON.stringify(extractedActions),
-                    "hasActions":    hasAct,
-                    "notif":         n,
-                    "urgency":       n.urgency,
-                    "timestamp":     now
-                };
-                popupsModel.insert(0, newPopup);
-                root.popupAdded(currentUid, n);
-            }
+            root.showPopup(notifData);
         }
     }
     }

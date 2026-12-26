@@ -3,6 +3,7 @@
     "language": "en",
     "avatarPath": "",
     "muteSfx": false,
+    "autoUpdate": true,
     "weatherInterval": 30,
     "weatherUnit": "metric"
   },
@@ -51,7 +52,8 @@
     "fontFamily": "Adwaita Mono",
     "borderRadius": 10,
     "activePreset": "Matugen",
-    "matugen": true
+    "matugen": true,
+    "mode": "dark"
   },
   "idle": {
     "enabled": true,
@@ -99,7 +101,7 @@
     }
   },
   "notifications": {
-    "dnd": true,
+    "dnd": false,
     "position": "top right",
     "sound": true,
     "soundFile": ""
@@ -146,6 +148,7 @@
     "maxElements": 7,
     "hoverScale": 120,
     "cascadeScale": false,
+    "iconsOnly": false,
     "focusRunning": true,
     "showRunningIndicators": true,
     "showRunningApps": false,

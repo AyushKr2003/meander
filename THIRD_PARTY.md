@@ -2,8 +2,8 @@
 
 ## Serpantinum
 
-Meander is a modified version of Serpantinum 2.4.2
-(https://github.com/ilyamiro/serpantinum, commit `246061b`).
+Meander is a modified version of Serpantinum 2.7.4
+(https://github.com/ilyamiro/serpantinum, commit `d458d5e`).
 
 Copyright (C) 2026 Illia Miroshnichenko and the Serpantinum contributors.
 Licensed under the GNU Affero General Public License version 3 or later.

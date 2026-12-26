@@ -36,7 +36,7 @@ QtObject {
     // id -> bar module type, in BarModuleRegistry's shape.
     property var types: ({})
     // Every id seen this session, in order. It never shrinks, so a widget
-    // that is disabled and enabled again keeps its bar module (TopBar/SideBar
+    // that is disabled and enabled again keeps its bar module (BarLayout
     // build one delegate per id, and rebuilding them all for one widget would
     // restart the whole bar's layout).
     property var ids: []

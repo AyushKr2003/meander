@@ -3,35 +3,58 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../../"
+import "../../reusables"
 import "../wallpaper"
+import "../../bar"
+import "ThemePresetCache.js" as PresetCache
 
 GuideTab {
     id: themeTabRoot
 
-    property var defaultThemeSettings: {
+    property var defaultThemeSettings: ({
         "fontFamily": ThemeBackend.fontFamily,
         "borderRadius": ThemeBackend.borderRadius,
         "elementOpacity": 100,
         "blurBackground": false,
         "blurStyle": "blur",
+        "christmasDecorations": false,
         "activePreset": "Omarchy",
         "matugen": false,
         "omarchy": true,
         "colors": {}
+    })
+
+    ConfigSection {
+        id: themeCfg
+        section: "theme"
+        defaults: themeTabRoot.defaultThemeSettings
     }
 
-    property alias fontPickerPopup: fontPickerPopup
-    property alias borderRadiusDebounceTimer: borderRadiusDebounceTimer
-    property alias elementOpacityDebounceTimer: elementOpacityDebounceTimer
+    ConfigSection {
+        id: barCfg
+        section: "bar"
+    }
 
-    property var themeSettings: Config.getSetting("theme", defaultThemeSettings)
-    property string currentFontFamily: themeSettings.fontFamily !== undefined ? themeSettings.fontFamily : ThemeBackend.fontFamily
-    property int currentBorderRadius: themeSettings.borderRadius !== undefined ? themeSettings.borderRadius : ThemeBackend.borderRadius
-    property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
-    property string currentBlurStyle: themeSettings.blurStyle === "liquid" ? "liquid" : "blur"
-    property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
-    property string currentPreset: themeSettings.activePreset !== undefined ? themeSettings.activePreset : "Omarchy"
-    property bool useMatugen: themeSettings.matugen !== undefined ? themeSettings.matugen : false
+    property var christmasBarRestore: ({})
+
+    JsonStateFile {
+        id: christmasBarState
+        path: Caching.stateDir + "/christmas_bar_restore.json"
+        onLoaded: (json) => themeTabRoot.christmasBarRestore = JSON.parse(json) || {}
+    }
+
+    readonly property var themeSettings: themeCfg.values
+    readonly property string currentFontFamily: themeSettings.fontFamily !== undefined ? String(themeSettings.fontFamily) : ThemeBackend.fontFamily
+    readonly property int currentBorderRadius: themeSettings.borderRadius !== undefined ? Number(themeSettings.borderRadius) : ThemeBackend.borderRadius
+    readonly property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
+    readonly property string currentBlurStyle: themeSettings.blurStyle === "liquid" ? "liquid" : "blur"
+    readonly property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
+    readonly property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
+    readonly property string currentPreset: themeSettings.activePreset !== undefined ? String(themeSettings.activePreset) : "Omarchy"
+    readonly property bool useMatugen: themeSettings.matugen !== undefined ? Boolean(themeSettings.matugen) : false
+    readonly property string currentMode: themeSettings.mode === "light" ? "light" : "dark"
+    readonly property bool omarchyActive: themeSettings.omarchy === true
+    readonly property string effectiveMode: omarchyActive ? ((materialActive && themeSettings.mode ? themeSettings.mode === "light" : ThemeBackend.omarchyLight) ? "light" : "dark") : useMatugen ? currentMode : Matugen.modeOfColors(themeSettings.colors)
 
     property var curatedFonts: ThemeBackend.bundledNames
     property var blockedFontPatterns: [".notdef", "cursor", "emoji", "symbol", "pcf"]
@@ -39,6 +62,14 @@ GuideTab {
 
     function loadAvailableFonts() {
         if (availableFonts.length > 0) return;
+        if (PresetCache.fonts && PresetCache.fonts.length > 0) {
+            let cached = PresetCache.fonts;
+            if (themeTabRoot.currentFontFamily && cached.indexOf(themeTabRoot.currentFontFamily) === -1) {
+                cached = cached.concat([themeTabRoot.currentFontFamily]);
+            }
+            themeTabRoot.availableFonts = cached;
+            return;
+        }
         let curated = themeTabRoot.curatedFonts;
         let dedupedCurated = [];
         let seen = new Set();
@@ -73,8 +104,9 @@ GuideTab {
         }
         rest.sort(function(a, b) { return a.localeCompare(b); });
         let combined = dedupedCurated.concat(rest);
+        PresetCache.fonts = combined;
         if (themeTabRoot.currentFontFamily && combined.indexOf(themeTabRoot.currentFontFamily) === -1) {
-            combined.push(themeTabRoot.currentFontFamily);
+            combined = combined.concat([themeTabRoot.currentFontFamily]);
         }
         themeTabRoot.availableFonts = combined;
     }
@@ -119,58 +151,20 @@ GuideTab {
         return result;
     }
 
-    readonly property int presetTotal: Math.max(filteredUserPresets.length, filteredSystemPresets.length)
-    property int revealedCount: 0
-
-    function restartReveal() {
-        themeTabRoot.revealedCount = Math.min(themeTabRoot.presetTotal, 12);
-        if (themeTabRoot.revealedCount < themeTabRoot.presetTotal) revealTimer.restart();
-        else revealTimer.stop();
-    }
-
-    onFilteredUserPresetsChanged: restartReveal()
-    onFilteredSystemPresetsChanged: restartReveal()
-
-    FrameAnimation {
-        id: revealTimer
-        onTriggered: {
-            themeTabRoot.revealedCount = Math.min(themeTabRoot.presetTotal, themeTabRoot.revealedCount + 8);
-            if (themeTabRoot.revealedCount >= themeTabRoot.presetTotal) revealTimer.stop();
-        }
-    }
-
-    property var matugenColors: ({})
-    property color prevMatugenBase: ThemeBackend.base
-    property color prevMatugenText: ThemeBackend.text
-    property color prevMatugenBlue: ThemeBackend.blue
-    property color prevMatugenMauve: ThemeBackend.mauve
-    property color prevMatugenPeach: ThemeBackend.peach
-    property color prevMatugenGreen: ThemeBackend.green
-    property color prevMatugenRed: ThemeBackend.red
+    readonly property var matugenColors: ThemeBackend.matugenColors ? ThemeBackend.matugenColors : ({})
+    readonly property color prevMatugenBase: (matugenColors && matugenColors.base) ? matugenColors.base : ThemeBackend.base
+    readonly property color prevMatugenText: (matugenColors && matugenColors.text) ? matugenColors.text : ThemeBackend.text
+    readonly property color prevMatugenBlue: (matugenColors && matugenColors.blue) ? matugenColors.blue : ThemeBackend.blue
+    readonly property color prevMatugenMauve: (matugenColors && matugenColors.mauve) ? matugenColors.mauve : ThemeBackend.mauve
+    readonly property color prevMatugenPeach: (matugenColors && matugenColors.peach) ? matugenColors.peach : ThemeBackend.peach
+    readonly property color prevMatugenGreen: (matugenColors && matugenColors.green) ? matugenColors.green : ThemeBackend.green
+    readonly property color prevMatugenRed: (matugenColors && matugenColors.red) ? matugenColors.red : ThemeBackend.red
 
     property alias currentWallpaperPath: currentWallpaper.path
     property alias wallpaperRevision: currentWallpaper.revision
     property alias isWallpaperVideo: currentWallpaper.isVideo
 
     CurrentWallpaper { id: currentWallpaper }
-
-    Timer {
-        id: borderRadiusDebounceTimer
-        interval: 250
-        repeat: false
-        onTriggered: {
-            themeTabRoot.updateBorderRadiusSetting();
-        }
-    }
-
-    Timer {
-        id: elementOpacityDebounceTimer
-        interval: 100
-        repeat: false
-        onTriggered: {
-            themeTabRoot.updateElementOpacitySetting();
-        }
-    }
 
     function getSnappedRadius(rawVal) {
         let snapPoints = [0, 2, 4, 8, 10, 16, 24, 32, 48, 52, 58, 64];
@@ -205,6 +199,11 @@ GuideTab {
 
     function activateTab() {
         themeTabRoot.loadAvailableFonts();
+        if (themeTabRoot.systemPresets.length === 0 && PresetCache.systemPresets.length > 0) {
+            themeTabRoot._lastPresetsStr = PresetCache.text;
+            themeTabRoot.systemPresets = PresetCache.systemPresets;
+            themeTabRoot.userPresets = PresetCache.userPresets;
+        }
         activateDebounceTimer.restart();
     }
 
@@ -212,44 +211,27 @@ GuideTab {
         if (visible) {
             activateTab();
         } else {
+            themeCfg.flush();
             activateDebounceTimer.stop();
         }
     }
 
-    onMatugenColorsChanged: {
-        prevMatugenBase = matugenColors.base || ThemeBackend.base;
-        prevMatugenText = matugenColors.text || ThemeBackend.text;
-        prevMatugenBlue = matugenColors.blue || ThemeBackend.blue;
-        prevMatugenMauve = matugenColors.mauve || ThemeBackend.mauve;
-        prevMatugenPeach = matugenColors.peach || ThemeBackend.peach;
-        prevMatugenGreen = matugenColors.green || ThemeBackend.green;
-        prevMatugenRed = matugenColors.red || ThemeBackend.red;
-    }
-
     function materialCard() { return ThemeBackend.materialPalette() || {}; }
-    function getCardBase(m) { if (m.isMaterial) return themeTabRoot.materialCard().base || ThemeBackend.base; if (m.isOmarchy) return ThemeBackend.omarchyPalette.base || ThemeBackend.base; return m.isMatugen ? themeTabRoot.prevMatugenBase : (m.colors && m.colors.base ? m.colors.base : ThemeBackend.base); }
-    function getCardText(m) { if (m.isMaterial) return themeTabRoot.materialCard().text || ThemeBackend.text; if (m.isOmarchy) return ThemeBackend.omarchyPalette.text || ThemeBackend.text; return m.isMatugen ? themeTabRoot.prevMatugenText : (m.colors && m.colors.text ? m.colors.text : ThemeBackend.text); }
+    // Meander: the live palette behind the Omarchy and Material cards.
+    function liveCard(m) { return m.isMaterial ? materialCard() : (m.isOmarchy ? ThemeBackend.omarchyPalette : null); }
+    function getCardBase(m) { let live = liveCard(m); if (live) return live.base || ThemeBackend.base; return m.isMatugen ? themeTabRoot.prevMatugenBase : (m.colors && m.colors.base ? m.colors.base : ThemeBackend.base); }
+    function getCardText(m) { let live = liveCard(m); if (live) return live.text || ThemeBackend.text; return m.isMatugen ? themeTabRoot.prevMatugenText : (m.colors && m.colors.text ? m.colors.text : ThemeBackend.text); }
+    function getCardSurface(m) { let live = liveCard(m); if (live) return live.surface0 || ThemeBackend.surface0; return m.isMatugen ? ((themeTabRoot.matugenColors && themeTabRoot.matugenColors.surface0) ? themeTabRoot.matugenColors.surface0 : ThemeBackend.surface0) : (m.colors && m.colors.surface0 ? m.colors.surface0 : ThemeBackend.surface0); }
+    function getCardColor(m, key) {
+        let src = liveCard(m) || (m.isMatugen ? themeTabRoot.matugenColors : m.colors);
+        return (src && src[key]) ? src[key] : ThemeBackend[key];
+    }
     function getCardDots(m) {
-        if (m.isOmarchy) {
-            let p = m.isMaterial ? themeTabRoot.materialCard() : ThemeBackend.omarchyPalette;
-            return [p.text || ThemeBackend.text, p.blue || ThemeBackend.blue, p.mauve || ThemeBackend.mauve, p.peach || ThemeBackend.peach, p.green || ThemeBackend.green, p.red || ThemeBackend.red];
-        }
+        let p = liveCard(m);
+        if (p) return [p.text || ThemeBackend.text, p.blue || ThemeBackend.blue, p.mauve || ThemeBackend.mauve, p.peach || ThemeBackend.peach, p.green || ThemeBackend.green, p.red || ThemeBackend.red];
         if (m.isMatugen) return [themeTabRoot.prevMatugenBase, themeTabRoot.prevMatugenBlue, themeTabRoot.prevMatugenMauve, themeTabRoot.prevMatugenPeach, themeTabRoot.prevMatugenGreen, themeTabRoot.prevMatugenRed];
         if (m.colors) return [m.colors.text || ThemeBackend.text, m.colors.blue || ThemeBackend.blue, m.colors.mauve || ThemeBackend.mauve, m.colors.peach || ThemeBackend.peach, m.colors.green || ThemeBackend.green, m.colors.red || ThemeBackend.red];
         return [];
-    }
-
-    FileView {
-        id: matugenColorsWatcher
-        path: (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") ?? "") + "/.local/state/meander")) + "/qs_matugen_colors.json"
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                let data = JSON.parse(text().trim());
-                themeTabRoot.matugenColors = data.colors || data;
-            } catch(e) {}
-        }
     }
 
     function reloadThemes() {
@@ -262,7 +244,7 @@ GuideTab {
         running: false
         command: {
             let assetsPath = Caching.meanderDir ? (Caching.meanderDir + "/assets/themes") : "";
-            let userPath = Caching.stateDir ? (Caching.stateDir + "/themes") : (Caching.home + "/.local/state/meander/themes");
+            let userPath = Caching.stateDir + "/themes";
             let cachePath = Caching.getCacheDir("themes") + "/theme_sort_cache.json";
             let scriptPath = Caching.qsDir ? (Caching.qsDir + "/guide/theme/theme_sorter.py") : "theme_sorter.py";
             return ["python3", scriptPath, assetsPath, userPath, cachePath];
@@ -286,21 +268,19 @@ GuideTab {
                                 sys.push(item);
                             }
                         }
-                        if (themeTabRoot.systemPresets.length === 0) {
+                        let sysStr = JSON.stringify(sys);
+                        if (themeTabRoot.systemPresets.length === 0 || sysStr !== PresetCache.systemStr) {
                             themeTabRoot.systemPresets = sys;
                         }
                         themeTabRoot.userPresets = usr;
+                        PresetCache.text = txt;
+                        PresetCache.systemStr = sysStr;
+                        PresetCache.systemPresets = themeTabRoot.systemPresets;
+                        PresetCache.userPresets = usr;
                     }
-                } catch(e) {}
+                } catch (e) { console.warn("ThemeTabState: parsing presets failed", e); }
             }
         }
-    }
-
-    Timer {
-        id: reloadThemesTimer
-        interval: 150
-        repeat: false
-        onTriggered: themeTabRoot.reloadThemes()
     }
 
     Component.onCompleted: {
@@ -317,7 +297,7 @@ GuideTab {
     }
 
     function saveCustomTheme(themeObj) {
-        let userPath = Caching.stateDir ? (Caching.stateDir + "/themes") : (Caching.home + "/.local/state/meander/themes");
+        let userPath = Caching.stateDir + "/themes";
         let sanitizeName = themeObj.name.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
         if (sanitizeName === "") sanitizeName = "CustomTheme";
         themeObj.name = sanitizeName;
@@ -329,138 +309,160 @@ GuideTab {
         let arr = themeTabRoot.userPresets.filter(t => t.name !== themeObj.name);
         arr.push(themeObj);
         themeTabRoot.userPresets = arr;
+        PresetCache.userPresets = arr;
     }
 
     function deleteCustomTheme(themeName) {
-        let userPath = Caching.stateDir ? (Caching.stateDir + "/themes") : (Caching.home + "/.local/state/meander/themes");
+        let userPath = Caching.stateDir + "/themes";
         let sanitizeName = themeName.replace(/[^a-zA-Z0-9_\- ]/g, "").trim();
         let filePath = userPath + "/" + sanitizeName + ".json";
-        let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
-        let cmd = "rm -f \"" + escapeBash(filePath) + "\"";
-        Quickshell.execDetached(["bash", "-c", cmd]);
+        Quickshell.execDetached(["rm", "-f", filePath]);
 
         themeTabRoot.userPresets = themeTabRoot.userPresets.filter(t => t.name !== themeName);
+        PresetCache.userPresets = themeTabRoot.userPresets;
     }
 
-    Connections {
-        target: Config
-        function onSettingsLoaded() {
-            let ts = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-            themeTabRoot.currentFontFamily = ts.fontFamily !== undefined ? ts.fontFamily : ThemeBackend.fontFamily;
-            themeTabRoot.currentBorderRadius = ts.borderRadius !== undefined ? ts.borderRadius : ThemeBackend.borderRadius;
-            themeTabRoot.currentElementOpacity = ts.elementOpacity !== undefined ? Number(ts.elementOpacity) : 100;
-            themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
-            themeTabRoot.currentBlurStyle = ts.blurStyle === "liquid" ? "liquid" : "blur";
-            themeTabRoot.currentPreset = ts.activePreset !== undefined ? ts.activePreset : "Matugen";
-            themeTabRoot.useMatugen = ts.matugen !== undefined ? ts.matugen : true;
-            themeTabRoot.themeSettings = ts;
-        }
+    function setFontFamily(family) {
+        themeCfg.set("fontFamily", family);
     }
 
-    function updateFontSetting() {
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.fontFamily = themeTabRoot.currentFontFamily;
-        Config.setSetting("theme", current);
+    function setBorderRadius(val) {
+        themeCfg.set("borderRadius", val);
+        ThemeBackend.reloadColors();
     }
 
-    function updateBorderRadiusSetting() {
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.borderRadius = themeTabRoot.currentBorderRadius;
-        Config.setSetting("theme", current);
-        if (typeof ThemeBackend !== "undefined") {
-            ThemeBackend.reloadColors();
-        }
+    function setBorderRadiusDebounced(val) {
+        themeCfg.setDebounced("borderRadius", val, 250);
     }
 
-    function updateElementOpacitySetting() {
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.elementOpacity = themeTabRoot.currentElementOpacity;
-        Config.setSetting("theme", current);
+    function setElementOpacityDebounced(val) {
+        themeCfg.setDebounced("elementOpacity", val, 100);
+    }
+
+    function flushThemeSettings() {
+        themeCfg.flush();
     }
 
     // Pure black panels (any dark palette) and the Material preset's scheme
     // variant; both re-apply the current preset.
-    property bool currentPureBlack: themeSettings.pureBlack === true
-    property string currentMaterialVariant: typeof themeSettings.materialVariant === "string" ? themeSettings.materialVariant : "tonalspot"
+    readonly property bool currentPureBlack: themeSettings.pureBlack === true
+    readonly property string currentMaterialVariant: typeof themeSettings.materialVariant === "string" ? themeSettings.materialVariant : "tonalspot"
     readonly property var materialVariants: ["tonalspot", "vibrant", "expressive", "fidelity", "content", "neutral", "monochrome", "rainbow", "fruitsalad"]
     readonly property bool materialActive: themeSettings.material === true && themeSettings.omarchy !== false
 
     function updatePureBlackSetting(val) {
-        themeTabRoot.currentPureBlack = val;
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.pureBlack = val;
-        Config.setSetting("theme", current);
+        themeCfg.set("pureBlack", val);
         ThemeBackend.updateColors();
     }
 
     function updateMaterialVariantSetting(val) {
-        themeTabRoot.currentMaterialVariant = val;
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.materialVariant = val;
-        Config.setSetting("theme", current);
+        themeCfg.set("materialVariant", val);
         ThemeBackend.updateColors();
     }
 
     function updateBlurBackgroundSetting(val) {
-        themeTabRoot.currentBlurBackground = val;
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.blurBackground = val;
-        Config.setSetting("theme", current);
+        themeCfg.set("blurBackground", val);
     }
 
     function updateBlurStyleSetting(val) {
-        themeTabRoot.currentBlurStyle = val;
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.blurStyle = val;
-        Config.setSetting("theme", current);
+        themeCfg.set("blurStyle", val);
+    }
+
+    function updateChristmasDecorationsSetting(val) {
+        themeCfg.set("christmasDecorations", val);
+        if (val) applyChristmasBarFaces();
+        else restoreChristmasBarFaces();
+    }
+
+    function applyChristmasBarFaces() {
+        let restore = {};
+        let patch = {};
+        let ids = BarModuleRegistry.coreModuleIds();
+        for (let i = 0; i < ids.length; i++) {
+            let t = BarModuleRegistry.types[ids[i]];
+            let target = ids[i] === "workspaces" ? "christmas-2" : "christmas";
+            if (!t.styleKey || !t.variants || !t.variants[target]) continue;
+            let current = BarModuleRegistry.getModuleVariant(ids[i]);
+            if (String(current).indexOf("christmas") === 0) continue;
+            restore[t.styleKey] = { before: current, applied: target };
+            patch[t.styleKey] = target;
+        }
+        themeTabRoot.christmasBarRestore = restore;
+        christmasBarState.save(restore);
+        barCfg.setMany(patch);
+    }
+
+    function restoreChristmasBarFaces() {
+        let restore = themeTabRoot.christmasBarRestore || {};
+        let bar = (Config.rawSettings && Config.rawSettings.bar) || {};
+        let patch = {};
+        let keys = Object.keys(restore);
+        for (let i = 0; i < keys.length; i++) {
+            let entry = restore[keys[i]];
+            if (entry && bar[keys[i]] === entry.applied) patch[keys[i]] = entry.before;
+        }
+        themeTabRoot.christmasBarRestore = {};
+        christmasBarState.save({});
+        barCfg.setMany(patch);
+    }
+
+    function updateModeSetting(mode) {
+        themeCfg.set("mode", mode);
+        if (omarchyActive) { // Material: rebuilt from the Omarchy accent
+            ThemeBackend.applyOmarchyPalette();
+            AppTheming.requestColorSchemeSync();
+            return;
+        }
+        AppTheming.requestColorSchemeSync();
+
+        let wallpaper = themeTabRoot.currentWallpaperPath || Matugen.lastWallpaper;
+        if (wallpaper && wallpaper !== "") {
+            Matugen.generate(wallpaper, mode, themeSettings.schemeType);
+        }
     }
 
     function applyPreset(modelData) {
         if (!modelData) return;
 
         let isMatugen = modelData.isMatugen === true;
-        let isOmarchy = modelData.isOmarchy === true;
-        themeTabRoot.currentPreset = modelData.name;
-        themeTabRoot.useMatugen = isMatugen;
-
-        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
-        current.activePreset = modelData.name;
-        current.matugen = isMatugen;
-        current.omarchy = isOmarchy;
-        current.material = modelData.isMaterial === true;
-        if (isOmarchy) {
-            delete current.colors;
-            Config.setSetting("theme", current);
-            if (typeof ThemeBackend !== "undefined") ThemeBackend.applyOmarchyPalette();
+        let patch = {
+            "activePreset": modelData.name,
+            "matugen": isMatugen,
+            // Meander: the live Omarchy palette, or Material built from it.
+            "omarchy": modelData.isOmarchy === true,
+            "material": modelData.isMaterial === true
+        };
+        if (modelData.isOmarchy === true) {
+            themeCfg.setMany(patch);
+            AppTheming.requestColorSchemeSync();
+            ThemeBackend.applyOmarchyPalette();
             return;
         }
         if (!isMatugen) {
-            current.colors = modelData.colors;
+            patch.colors = modelData.colors;
         }
-
-        Config.setSetting("theme", current);
+        themeCfg.setMany(patch);
+        AppTheming.requestColorSchemeSync();
 
         if (isMatugen) {
-            if (typeof ThemeBackend !== "undefined") {
-                let applied = (typeof ThemeBackend.applyMatugenColors === "function") && ThemeBackend.applyMatugenColors();
-                if (!applied && themeTabRoot.matugenColors && Object.keys(themeTabRoot.matugenColors).length > 0) {
-                    ThemeBackend.applyColorObject(themeTabRoot.matugenColors.colors || themeTabRoot.matugenColors);
-                }
+            let applied = (typeof ThemeBackend.applyMatugenColors === "function") && ThemeBackend.applyMatugenColors();
+            if (!applied && themeTabRoot.matugenColors && Object.keys(themeTabRoot.matugenColors).length > 0) {
+                ThemeBackend.applyColorObject(themeTabRoot.matugenColors.colors || themeTabRoot.matugenColors);
             }
 
             if (themeTabRoot.currentWallpaperPath && themeTabRoot.currentWallpaperPath !== "") {
-                if (typeof Matugen !== "undefined" && typeof Matugen.generate === "function") {
-                    Matugen.generate(themeTabRoot.currentWallpaperPath, current.mode, current.schemeType);
+                if (typeof Matugen.generate === "function") {
+                    Matugen.generate(themeTabRoot.currentWallpaperPath, themeTabRoot.currentMode, themeSettings.schemeType);
                 }
-            } else if (typeof ThemeBackend !== "undefined") {
+            } else {
                 ThemeBackend.reloadColors();
             }
         } else {
-            if (typeof ThemeBackend !== "undefined" && typeof ThemeBackend.applyColorObject === "function") {
+            if (typeof ThemeBackend.applyColorObject === "function") {
                 ThemeBackend.applyColorObject(modelData.colors);
             }
-            if (typeof Matugen !== "undefined" && typeof Matugen.generateFromStatic === "function") {
-                Matugen.generateFromStatic(modelData.colors, current.mode);
+            if (typeof Matugen.generateFromStatic === "function") {
+                Matugen.generateFromStatic(modelData.colors, themeTabRoot.currentMode);
             }
         }
     }
@@ -484,10 +486,10 @@ GuideTab {
             }
 
             if (targetPath !== "") {
-                themeTabRoot.currentPreviewLoader = dynamicFontLoaderComp.createObject(themeTabRoot, { source: "file://" + targetPath });
+                themeTabRoot.currentPreviewLoader = dynamicFontLoaderComp.createObject(themeTabRoot, { source: Caching.fileUrl(targetPath) });
             }
 
-            fontPickerPopup.close();
+            if (fontPickerLoader.item) fontPickerLoader.item.close();
         }
     }
 
@@ -505,8 +507,7 @@ GuideTab {
 
                         ThemeBackend.scanFonts();
 
-                        themeTabRoot.currentFontFamily = fName;
-                        themeTabRoot.updateFontSetting();
+                        themeTabRoot.setFontFamily(fName);
 
                         if (themeTabRoot.availableFonts.indexOf(fName) === -1) {
                             let arr = themeTabRoot.availableFonts.slice();
@@ -527,13 +528,11 @@ GuideTab {
             return;
         }
 
-        let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/meander/fonts");
-        let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
-
+        let userFontsPath = Caching.stateDir + "/fonts";
         let script = 
-            "D=\"" + escapeBash(userFontsPath) + "\"; " +
-            "B=\"" + escapeBash(fileName) + "\"; " +
-            "S=\"" + escapeBash(filePath) + "\"; " +
+            "D=\"$1\"; " +
+            "B=\"$2\"; " +
+            "S=\"$3\"; " +
             "mkdir -p \"$D\"; " +
             "if [ ! -f \"$D/$B\" ]; then cp \"$S\" \"$D/$B\"; fi; " +
             "F=\"$D/$B\"; " +
@@ -546,17 +545,28 @@ GuideTab {
                 "echo \"$FAM|$F\"; " +
             "fi;";
 
-        fontInstallProcess.command = ["bash", "-c", script];
+        fontInstallProcess.command = ["bash", "-c", script, "_", userFontsPath, fileName, filePath];
         fontInstallProcess.running = true;
     }
 
-    FontPicker {
-        id: fontPickerPopup
-        rootObj: themeTabRoot.rootObj
-        onFontSelected: function(filePath, fileName) {
-            if (filePath && filePath.trim() !== "" && fileName && fileName.trim() !== "") {
-                themeTabRoot.installFont(filePath, fileName);
+    function openFontPicker() {
+        fontPickerLoader.active = true;
+        fontPickerLoader.item.openPicker();
+    }
+
+    Loader {
+        id: fontPickerLoader
+        active: false
+        sourceComponent: FontPicker {
+            rootObj: themeTabRoot.rootObj
+            onFontSelected: function(filePath, fileName) {
+                if (filePath && filePath.trim() !== "" && fileName && fileName.trim() !== "") {
+                    themeTabRoot.installFont(filePath, fileName);
+                }
             }
+            onClosed: Qt.callLater(function() {
+                if (!opened) fontPickerLoader.active = false;
+            })
         }
     }
 }

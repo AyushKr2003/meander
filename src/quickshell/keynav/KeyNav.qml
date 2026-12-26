@@ -90,7 +90,7 @@ Item {
     function kindOf(it) {
         if (it.keyNavTarget === false) return ""
         if (it.keyNavTarget === true) return "button"
-        // Draggable (nudge) and SliderProgress (value + moved).
+        // Draggable (nudge), or any slider with value + moved.
         if (it.from !== undefined && it.to !== undefined && it.value !== undefined
             && (typeof it.nudge === "function" || typeof it.moved === "function")) return "slider"
         if (isTextField(it)) return it.readOnly ? "" : "text"
@@ -395,7 +395,7 @@ Item {
             for (let i = 0; i < n; i++) dx > 0 ? s.increase() : s.decrease()
             s.moved()
         } else {
-            // SliderProgress: as its own arrow keys do.
+            // Any other slider: set the value and say so.
             s.value = Math.max(Math.min(s.from, s.to), Math.min(Math.max(s.from, s.to), s.value + dx * n * unit))
             s.moved(s.value)
         }

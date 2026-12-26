@@ -4,6 +4,30 @@ What changed in each version of Meander, newest first. Versions are the ones in 
 
 Meander's version is the Serpantinum release it is built on plus a port revision: `2.4.2-1` is the first Meander release on Serpantinum 2.4.2, `2.4.2-2` a Meander-only change on the same base, and `2.4.3-1` the first release after merging Serpantinum 2.4.3. `upstream.json` holds the exact upstream commit; `meander upstream` shows how far behind Serpantinum's latest release and master it is.
 
+## 2.7.4-1 - 2026-12-26
+
+Upstream base: Serpantinum v2.7.4 +76 commits (`d458d5e`), the whole interface (2.4.2-14 had only selected 2.5.1 changes). `docs/parity.md` lists what is left out.
+
+### Added
+- **bar**: new modules: microphone, screen time, privacy indicator and a dock inside the bar; new styles for most modules (workspaces morph and trace, focus prism, media ambient and mini, time pill, wave and circle volume); an accent colour per module; a choice of monitors
+- **desktop widgets**: calendar, uptime, screen time, video and snake widgets; Material weather and user cards, cover music, compact GitHub, history graphs for CPU, RAM and temperature; duplicate button in the editor
+- **wallpaper**: grid and gallery picker styles, a carousel that changes the wallpaper on a schedule, Wallhaven search, more transitions
+- **lock screen**: selectable unlock animations, adjustable blur, more editor tools
+- **launcher**: grid layout and a tab with open windows
+- **presets**: save, import and export the whole setup; browse and install Serpantinum's community presets
+- **notifications**: Material and Christmas card styles, timeouts per urgency
+- **theme**: light and dark switch for Matugen and Material, a Christmas look for every surface
+- **screenshot**: screen colour picker
+- **cli**: timer, stopwatch and pomodoro commands, `--help` on every command
+- **settings**: better search, Weather, Presets and Styles pages, What's New after an update
+- **languages**: Bangla, Croatian and Serbian Cyrillic
+
+### Changed
+- **bar**: one layout serves all four edges; upstream's performance work is in (panels load when first opened and are dropped again when idle)
+- **bluetooth**: upstream's pairing prompts are available but off, since Omarchy has its own agent
+- **updates**: Settings shows when an update is out and runs `meander update` in a terminal; upstream's in-place updater is not used
+- **privacy**: upstream's daily telemetry ping is not included
+
 ## 2.4.2-14 - 2026-11-13
 
 Upstream base: Serpantinum v2.4.2 +10 commits (`246061b`), plus the UI from Serpantinum 2.5.1 up to `8814d910` listed below (selected commits, not the whole release; `docs/parity.md` lists what was left out).

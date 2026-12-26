@@ -11,6 +11,8 @@
 #
 #   start | stop | quit | status
 #   ctl set G1..G10 BALANCE MONO SWAP DYNAMICS 0 DYNEQ   (equalizer.sh's line)
+#   visualizer [--bars N] [--framerate F] [--sensitivity S]
+#       one JSON array of N levels (0..1) per frame, from cava
 #
 # The last line is kept in $XDG_STATE_HOME/meander/audio.state, which
 # equalizer.sh also reads to seed its own state.
@@ -198,6 +200,44 @@ case "$cmd" in
         echo "set $*" > "$STATE"
         do_start
         ;;
-    -h|--help|"") sed -n '2,16p' "$(realpath "${BASH_SOURCE[0]}")" | sed 's/^# \{0,1\}//' ;;
+    visualizer)
+        bars=64 rate=60 sens=150
+        while (( $# > 1 )); do
+            case "$1" in
+                --bars) bars=$2 ;;
+                --framerate) rate=$2 ;;
+                --sensitivity) sens=$2 ;;
+                *) exit 2 ;;
+            esac
+            shift 2
+        done
+        [[ $bars =~ ^[0-9]+$ && $rate =~ ^[0-9]+$ && $sens =~ ^[0-9]+$ ]] || exit 2
+        command -v cava >/dev/null 2>&1 || { echo "meander-audio: the visualizer needs cava" >&2; exit 1; }
+        viz="$RUN_DIR/cava.conf"
+        cat > "$viz" <<CAVA
+[general]
+bars = $bars
+framerate = $rate
+sensitivity = $sens
+sleep_timer = 0
+[output]
+method = raw
+channels = mono
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 1000
+bar_delimiter = 44
+CAVA
+        # cava writes "12,340,...,"; the shell wants [0.012,0.340,...].
+        exec 3< <(exec cava -p "$viz" 2>/dev/null)
+        cava_pid=$!
+        # In the background: bash runs a trap only between foreground commands.
+        trap 'kill "$cava_pid" "$awk_pid" 2>/dev/null' EXIT
+        trap 'exit 0' TERM INT HUP PIPE
+        awk -F, '{ o = "["; for (i = 1; i <= '"$bars"'; i++) o = o (i > 1 ? "," : "") sprintf("%.3f", $i / 1000); print o "]"; fflush() }' <&3 &
+        awk_pid=$!
+        wait "$awk_pid"
+        ;;
+    -h|--help|"") sed -n '2,18p' "$(realpath "${BASH_SOURCE[0]}")" | sed 's/^# \{0,1\}//' ;;
     *) exit 2 ;;
 esac

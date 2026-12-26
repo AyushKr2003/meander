@@ -6,14 +6,14 @@ import "../../"
 
 GuideTab {
     id: displayTabRoot
-    subTabIndex: 0
 
     property var defaultDisplaySettings: ({
         "monitors": {}
     })
 
     property var displaySettings: JSON.parse(JSON.stringify(Config.getSetting("display", defaultDisplaySettings)))
-    property var monitorsList: []
+    property var monitorsList: DisplayCache.monitors
+    property bool animateCards: false
 
     readonly property string compositor: Compositor.name
 
@@ -24,7 +24,7 @@ GuideTab {
     property real pendingMonScaleVal: 1.0
 
     readonly property string detectedCity: {
-        if (typeof Location !== "undefined" && Location.city && Location.city !== "Unknown") {
+        if (Location.city && Location.city !== "Unknown") {
             return Location.city;
         }
         let genSet = Config.getSetting("general", {});
@@ -35,7 +35,7 @@ GuideTab {
     }
 
     readonly property real detectedLat: {
-        if (typeof Location !== "undefined" && Location.latitude !== undefined && Location.latitude !== 0) {
+        if (Location.latitude !== undefined && Location.latitude !== 0) {
             return Location.latitude;
         }
         let genSet = Config.getSetting("general", {});
@@ -46,7 +46,7 @@ GuideTab {
     }
 
     readonly property real detectedLon: {
-        if (typeof Location !== "undefined" && Location.longitude !== undefined && Location.longitude !== 0) {
+        if (Location.longitude !== undefined && Location.longitude !== 0) {
             return Location.longitude;
         }
         let genSet = Config.getSetting("general", {});
@@ -57,18 +57,10 @@ GuideTab {
     }
 
     readonly property bool is24Hour: {
-        if (typeof DateTime !== "undefined") {
-            if (typeof DateTime.is24Hour === "boolean") return DateTime.is24Hour;
-            if (typeof DateTime.use24Hour === "boolean") return DateTime.use24Hour;
-            if (typeof DateTime.clock24 === "boolean") return DateTime.clock24;
-            if (typeof DateTime.clock24h === "boolean") return DateTime.clock24h;
-            if (DateTime.timeOnly && typeof DateTime.timeOnly === "string") {
-                return !/am|pm/i.test(DateTime.timeOnly);
-            }
-            if (DateTime.time && typeof DateTime.time === "string") {
-                return !/am|pm/i.test(DateTime.time);
-            }
-        }
+        if (typeof DateTime.is24Hour === "boolean") return DateTime.is24Hour;
+        if (typeof DateTime.use24Hour === "boolean") return DateTime.use24Hour;
+        if (typeof DateTime.clock24 === "boolean") return DateTime.clock24;
+        if (typeof DateTime.clock24h === "boolean") return DateTime.clock24h;
         let dtSet = Config.getSetting("datetime", {});
         if (typeof dtSet.clock24 === "boolean") return dtSet.clock24;
         if (typeof dtSet.clock24h === "boolean") return dtSet.clock24h;
@@ -241,19 +233,7 @@ GuideTab {
     Process {
         id: monitorDetector
         running: false
-        command: [
-            "bash",
-            "-c",
-            displayTabRoot.compositor === "niri"
-                ? "niri msg -j outputs 2>/dev/null"
-                : (displayTabRoot.compositor === "sway"
-                    ? "swaymsg -t get_outputs -r 2>/dev/null"
-                    : (displayTabRoot.compositor === "mango"
-                        ? "mmsg get all-monitors 2>/dev/null | jq -c '.monitors' 2>/dev/null"
-                        : (displayTabRoot.compositor === "hyprland"
-                            ? "hyprctl monitors all -j 2>/dev/null || hyprctl monitors -j 2>/dev/null"
-                            : "true")))
-        ]
+        command: ["bash", "-c", Compositor.outputQueryCommand()]
         stdout: StdioCollector {
             onStreamFinished: {
                 let out = this.text;
@@ -292,6 +272,22 @@ GuideTab {
                                     framerate: "60",
                                     scale: item.scale !== undefined ? item.scale : 1.0,
                                     active: item.active !== false
+                                });
+                            }
+                        }
+                    } else if (displayTabRoot.compositor === "umbriel") {
+                        if (Array.isArray(data)) {
+                            for (let i = 0; i < data.length; i++) {
+                                let item = data[i];
+                                let modes = item.modes || [];
+                                let cm = modes.find(m => m.current) || {};
+                                let rr = cm.refresh_mhz ? Math.round(cm.refresh_mhz / 1000) : 60;
+                                mList.push({
+                                    name: item.name || "",
+                                    dimensions: (cm.width || 0) + "x" + (cm.height || 0),
+                                    framerate: rr.toString(),
+                                    scale: item.scale !== undefined ? item.scale : 1.0,
+                                    active: item.enabled !== false
                                 });
                             }
                         }
@@ -338,15 +334,19 @@ GuideTab {
                 } catch (e) {
                 }
                 if (mList.length > 0) {
-                    displayTabRoot.monitorsList = mList;
+                    if (JSON.stringify(mList) !== JSON.stringify(displayTabRoot.monitorsList)) {
+                        displayTabRoot.monitorsList = mList;
+                        DisplayCache.monitors = mList;
+                    }
                     displayTabRoot.refreshDisplaySettings();
+                    Qt.callLater(function() { displayTabRoot.animateCards = true; });
                 }
             }
         }
     }
 
     function reloadMonitors() {
-        monitorDetector.running = false;
+        if (monitorDetector.running) return;
         monitorDetector.running = true;
     }
 
@@ -379,45 +379,22 @@ GuideTab {
 
     function applyMonitorPower(monName, enabled) {
         if (!monName) return;
-        if (displayTabRoot.compositor === "niri") {
-            Quickshell.execDetached(["bash", "-c", enabled ? "niri msg output " + monName + " on" : "niri msg output " + monName + " off"]);
-        } else if (displayTabRoot.compositor === "sway") {
-            Quickshell.execDetached(["bash", "-c", "swaymsg output " + monName + (enabled ? " enable" : " disable")]);
-        } else if (displayTabRoot.compositor === "mango") {
-            Quickshell.execDetached(["mmsg", "dispatch", (enabled ? "wakeup_monitor," : "sleep_monitor,") + monName]);
-        } else if (displayTabRoot.compositor === "hyprland") {
-            let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
-            let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
-            let scaleVal = mon ? mon.scale : 1.0;
-            if (enabled) {
-                let luaCmd =
-                    'hl.monitor({' +
-                    ' output = "' + monName + '",' +
-                    ' mode = "' + modeStr + '",' +
-                    ' position = "auto",' +
-                    ' scale = ' + scaleVal.toString() + ',' +
-                    ' disabled = false' +
-                    ' })';
-                Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "'"]);
-            } else {
-                let luaCmd =
-                    'hl.monitor({ output = "' + monName + '", disabled = true })';
-                Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "'"]);
-            }
+        let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
+        let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
+        let scaleVal = mon ? mon.scale : 1.0;
+        let cmd = Compositor.outputEnableCommand(monName, enabled, modeStr, scaleVal);
+        if (cmd.length > 0) {
+            Quickshell.execDetached(cmd);
         }
     }
 
     function applyMonitorScale(monName, scaleVal) {
         if (!monName || !scaleVal) return;
-        if (displayTabRoot.compositor === "niri") {
-            Quickshell.execDetached(["bash", "-c", "niri msg output " + monName + " scale " + scaleVal.toString()]);
-        } else if (displayTabRoot.compositor === "sway") {
-            Quickshell.execDetached(["bash", "-c", "swaymsg output " + monName + " scale " + scaleVal.toString()]);
-        } else if (displayTabRoot.compositor === "hyprland") {
-            let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
-            let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
-            let luaCmd = 'hl.monitor({ output = "' + monName + '", mode = "' + modeStr + '", position = "auto", scale = ' + scaleVal.toString() + ' })';
-            Quickshell.execDetached(["bash", "-c", "hyprctl eval '" + luaCmd + "' || hyprctl keyword monitor " + monName + "," + modeStr + ",auto," + scaleVal.toString()]);
+        let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
+        let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
+        let cmd = Compositor.outputScaleCommand(monName, scaleVal, modeStr);
+        if (cmd.length > 0) {
+            Quickshell.execDetached(cmd);
         }
     }
 
@@ -477,15 +454,18 @@ GuideTab {
 
     Component.onCompleted: {
         displayTabRoot.refreshDisplaySettings();
+        if (DisplayCache.monitors.length > 0) {
+            Qt.callLater(function() { displayTabRoot.animateCards = true; });
+        }
         if (visible) {
-            reloadMonitorsDebounceTimer.restart();
+            displayTabRoot.reloadMonitors();
         }
     }
 
     onVisibleChanged: {
         if (visible) {
             displayTabRoot.refreshDisplaySettings();
-            reloadMonitorsDebounceTimer.restart();
+            displayTabRoot.reloadMonitors();
         } else {
             reloadMonitorsDebounceTimer.stop();
         }
@@ -499,38 +479,36 @@ GuideTab {
                 displayTabRoot.reloadMonitors();
             }
         }
-        function onCurrentTabChanged() {
-            if (rootObj && rootObj.currentTab === displayTabRoot.tabIndex) {
-                displayTabRoot.refreshDisplaySettings();
-                displayTabRoot.reloadMonitors();
-            }
-        }
     }
 
     Connections {
         target: Quickshell
+        enabled: displayTabRoot.visible
         function onScreensChanged() {
             displayTabRoot.refreshDisplaySettings();
-            displayTabRoot.reloadMonitors();
+            reloadMonitorsDebounceTimer.restart();
         }
     }
 
     Connections {
         target: Config
+        enabled: displayTabRoot.visible
         function onSettingsLoaded() {
             displayTabRoot.refreshDisplaySettings();
         }
     }
 
     Connections {
-        target: typeof Location !== "undefined" ? Location : null
+        target: Location
+        enabled: displayTabRoot.visible
         function onLocationUpdated() {
             displayTabRoot.refreshDisplaySettings();
         }
     }
 
     Connections {
-        target: typeof Gamma !== "undefined" ? Gamma : null
+        target: Gamma
+        enabled: displayTabRoot.visible
         ignoreUnknownSignals: true
         function onSettingsChanged() {
             displayTabRoot.refreshDisplaySettings();

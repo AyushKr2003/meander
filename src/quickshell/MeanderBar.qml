@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "reusables"
 import "widgets"
 import "notifications/weather"
 import "notifications/battery"
@@ -27,7 +28,7 @@ Item {
     property var shell: null
     property var manifest: null
 
-    readonly property string version: manifest && manifest.version ? manifest.version : "2.4.2-14"
+    readonly property string version: manifest && manifest.version ? manifest.version : "2.7.4-1"
 
     // Created first thing, so the notification server (when Meander owns it,
     // see OmarchyHost.fileOwns) is on the bus before the rest of the bar has
@@ -100,7 +101,8 @@ Item {
         // The calendar is its own bar-attached window (Dashboard) since 2.5.0,
         // not a Main popout.
         if (t && t[0] === "calendar" && !DashboardController.classic) return DashboardController.isVisible;
-        if (!t || !mainWindow || mainWindow.activeWidget !== t[0]) return false;
+        let widget = t && t[0] === "calendar" ? "calendar-classic" : (t ? t[0] : "");
+        if (!t || !mainWindow || mainWindow.activeWidget !== widget) return false;
         let tab = t[1] ? mainWindow.activeTab() : "";
         return tab === "" || tab === t[1];
     }
@@ -272,11 +274,18 @@ Item {
         function deactivate(): void {
             if (screenshotLoader.item) screenshotLoader.item.deactivate();
         }
+
+        function colorPicker(img: string, targetMon: string): void {
+            let overlay = root.ensureScreenshotOverlay();
+            if (overlay) overlay.toggleColorPicker(img, targetMon);
+        }
     }
 
-    readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
-    readonly property bool quickactionsEnabled: Config.getSetting("general", {}).quickactions !== false
-    readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
+    readonly property bool performanceMode: !!(Config.getSetting("general.performance", false))
+    readonly property bool quickactionsEnabled: Config.getSetting("general.quickactions", true) !== false
+    readonly property bool dockEnabled: Config.getSetting("dock.enabled", true) !== false
+    // Read once here, so timers run on after a restart without their widget.
+    readonly property bool focusTimerLoaded: FocusTimer.stateLoaded
 
     Main { id: mainWindow }
 
@@ -291,16 +300,35 @@ Item {
     WidgetRedactor {}
     LockRedactor {}
 
-    Launcher {}
-    Clipboard {}
-    Dashboard {}
+    // Loaded when first opened and dropped again a while after closing.
+    IdleLazyLoader {
+        wanted: LauncherController.isVisible
+        Launcher {}
+    }
+    IdleLazyLoader {
+        wanted: ClipboardController.isVisible
+        Clipboard {}
+    }
+    IdleLazyLoader {
+        wanted: DashboardController.isVisible
+        Dashboard {}
+    }
 
-    Loader {
-        active: OmarchyHost.ownsPolkit
-        sourceComponent: Component { Polkit {} }
+    // PolkitService registers its agent only while OmarchyHost.ownsPolkit.
+    LazyLoader {
+        active: PolkitService.isActive
+        Polkit {}
     }
 
     WellbeingLimitOverlay {}
+    LazyLoader {
+        active: WhatsNew.isOpen
+        WhatsNewPopup {}
+    }
+    LazyLoader {
+        active: CommunityPresets.popupOpen
+        PresetInstallPopup {}
+    }
     PopoutManager {}
 
     Loader {
@@ -308,7 +336,29 @@ Item {
         sourceComponent: Component { Dock {} }
     }
 
-    Idle {}
+    Idle {
+        id: idleService
+        Component.onCompleted: ShellRouter.registerIdle(idleService)
+        Component.onDestruction: ShellRouter.unregisterIdle(idleService)
+    }
+
+    // Upstream's Bluetooth pairing prompts. Off unless turned on in Settings
+    // > General: Omarchy runs its own pairing agent.
+    readonly property bool bluetoothPairingAgentEnabled: Config.getSetting("network.bluetooth.pairingAgent", false) === true
+    onBluetoothPairingAgentEnabledChanged: {
+        if (!bluetoothPairingAgentEnabled) btAgentRestartTimer.stop();
+    }
+    Process {
+        running: root.bluetoothPairingAgentEnabled && !btAgentRestartTimer.running
+        command: ["meander-core", "bluetooth", "agent"]
+        onExited: {
+            if (root.bluetoothPairingAgentEnabled) btAgentRestartTimer.restart();
+        }
+    }
+    Timer {
+        id: btAgentRestartTimer
+        interval: 10000
+    }
 
     Variants {
         model: root.performanceMode ? [] : Quickshell.screens
@@ -341,8 +391,11 @@ Item {
         SysNotif.checkBattery();
         WeatherAlerts.isQuietNow();
         GovAlerts.refresh();
+        Updater.start();
         PluginWidgets.closeMeanderPopout = function() {
             if (mainWindow && mainWindow.activeWidget !== "hidden") mainWindow.runCommand("close", "", "");
         };
     }
+
+    Component.onDestruction: Config.flushOnExit()
 }

@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
 
-source "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/caching.sh"
+if [ -n "${MEANDER_DIR:-}" ] && [ -f "$MEANDER_DIR/scripts/caching.sh" ]; then
+    SCRIPT_DIR="$MEANDER_DIR/scripts"
+elif [[ "${BASH_SOURCE[0]}" == /* && ! -L "${BASH_SOURCE[0]}" ]]; then
+    SCRIPT_DIR="${BASH_SOURCE[0]%/*}"
+else
+    SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+fi
+QS_CACHE_FAST=1 source "$SCRIPT_DIR/caching.sh"
 meander_ipc meander.main forceReload

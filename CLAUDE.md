@@ -6,7 +6,7 @@ Guidance for Claude Code when working on Meander (`shell/meander/`).
 
 Meander is **Serpantinum's desktop shell, ported to Omarchy**, shipped as one Omarchy shell **bar plugin** (`meander.bar`). Serpantinum's UI and UX are kept as they are; Omarchy is the engine underneath.
 
-- **UI/UX source of truth:** `shell/serpantinum/` (a checkout of Serpantinum 2.4.2, `246061b`). When something looks or behaves differently from Serpantinum, Serpantinum is right and Meander is the bug -- unless `docs/parity.md` lists the difference.
+- **UI/UX source of truth:** `shell/serpantinum/` (a checkout of Serpantinum 2.7.4 +76 commits, `d458d5e`). When something looks or behaves differently from Serpantinum, Serpantinum is right and Meander is the bug -- unless `docs/parity.md` lists the difference.
 - **Engine:** Omarchy (`$OMARCHY_PATH`, `/usr/share/omarchy`). Data, actions and state come from Omarchy commands, IPC and state files.
 - **Runtime:** inside the running Omarchy shell (one Quickshell process). **Never start a second Quickshell**, and never `pkill quickshell`: that process is the whole Omarchy shell.
 
@@ -42,7 +42,7 @@ Upstream imports are relative (`import "../"`), so the tree is relocatable. Ever
 
 ### 1. Keep Serpantinum's code, adapt at the edges
 
-Change upstream files only where Omarchy forces it, and say why in a comment. The Omarchy-specific code lives in the new files (`MeanderBar.qml`, `OmarchyHost.qml`, `OmarchyCompat.qml`, `scripts/core/`, `bin/meander-*`). That keeps future upstream updates mergeable: diff `shell/serpantinum` at the new upstream commit against `246061b`, apply, then re-run the sed rename (`serpantinum→meander`, `Serpantinum→Meander`, `SERPANTINUM→MEANDER`, `serp/→intro/`) on the incoming hunks.
+Change upstream files only where Omarchy forces it, and say why in a comment. The Omarchy-specific code lives in the new files (`MeanderBar.qml`, `OmarchyHost.qml`, `OmarchyCompat.qml`, `scripts/core/`, `bin/meander-*`). That keeps future upstream updates mergeable: diff `shell/serpantinum` at the new upstream commit against the commit in `upstream.json`, apply, then re-run the sed rename (`serpantinum→meander`, `Serpantinum→Meander`, `SERPANTINUM→MEANDER`, `serp/→intro/`) on the incoming hunks.
 
 ### 2. Omarchy is the engine; a shim only where Omarchy has nothing
 
@@ -71,7 +71,7 @@ Order of preference: an Omarchy command or IPC (`omarchy-*`, `omarchy-shell <tar
 | Bar hide | `~/.local/state/omarchy/toggles/bar-off` + `omarchy.bar syncHidden` |
 | Panel hotkeys | host contract `summonBarWidget/hideBarWidget/isBarWidgetOpen` mapped in `MeanderBar.widgetTargets` |
 | Theme picker | `themepicker/ThemePicker.qml` (registry `themes`, laid out as `wallpaper`): `meander-core themes` (`scripts/core/themes.py`: Omarchy's `omarchy-theme-switcher --print-rows` + palettes from `colors.toml`), apply `omarchy-theme-set <id>`, current from `theme.name` |
-| Third-party bar widgets | host-injected `barWidgetRegistry` (a snapshot for a replacement bar) -> `OmarchyHost.barWidgetRegistry` -> `omarchy/PluginWidgets.qml` (types, live instances, single popout) -> `BarModuleRegistry.pluginTypes/pluginModuleIds` (own Repeater in TopBar/SideBar) -> `bar/faces/plugin/PluginFace.qml` (Omarchy `PluginBarApi` + `barSizeFor`, tooltip, scale). `BarModule.keepVisible` keeps the module mapped so the widget's own `visible` decides. A widget left inert by the service-less facade (Daymark) gets `PluginFace.panelToggle`: the entry facade's `toggle(pluginId)` opens its panel |
+| Third-party bar widgets | host-injected `barWidgetRegistry` (a snapshot for a replacement bar) -> `OmarchyHost.barWidgetRegistry` -> `omarchy/PluginWidgets.qml` (types, live instances, single popout) -> `BarModuleRegistry.pluginTypes/pluginModuleIds` (own Repeater in `BarLayout`) -> `bar/faces/plugin/PluginFace.qml` (Omarchy `PluginBarApi` + `barSizeFor`, tooltip, scale). `BarModule.keepVisible` keeps the module mapped so the widget's own `visible` decides. A widget left inert by the service-less facade (Daymark) gets `PluginFace.panelToggle`: the entry facade's `toggle(pluginId)` opens its panel |
 | Keyboard navigation | none upstream (pointer-only). `keynav/KeyNav.qml` (+ pure `KeyNavLogic.js`, `node tests/keynav.test.js`) walks a surface for stops on every key: PointingHand MouseAreas, `activeFocusOnTab` items, sliders, text fields; opt in/out with `keyNavTarget`, `keyNavSkip`, `keyNavActivate()`; `keyNavRingItem` draws the ring around another item (a click area bigger than what it shows). Press and hold: Enter/Space held calls `keyNavHoldStart()`/`keyNavHoldEnd()` on an item that has them (FillButton), or `pressAndHold(null)` after `pressAndHoldInterval` on a MouseArea with `property bool keyNavHold: true` (a short press stays a click); owners forward `Keys.onReleased` to `handleRelease(event)`. Wired into `Main.qml` (popouts; claims arrows/Enter from popout Shortcuts while the cursor shows, `KeyNav.claims` via `Keys.onShortcutOverride`; Settings runs it on its page once Enter sets `GuidePopup.keyNavContent`), `bar/Bar.qml`, `dock/DockWindow.qml` (Exclusive keyboard while focused), `calendar/Dashboard.qml` (its own window: Exclusive keyboard when opened by keys, `KeyNavState.takePendingKeys()` on open; arrows stay the calendar's, `vimKeysOnly`; Ctrl+Tab goes through `DashboardController.cycleRequested` to `Main.cyclePanel`), `quickactions/Floating.qml` (the expanded page; keys reach it from `expandedContainer`, since the `focusTracker` is not an ancestor of the pages; `meander quick` opens the sidebar holding the keyboard) and, through `keynav/KeyNavCard.qml`, the hover cards (tray menu, dock app menu, side music card) when opened from bar/dock focus. A window `Shortcut` beats every `Keys` handler: to keep a key, accept it in `Keys.onShortcutOverride`. `KeyNavState` holds bar/dock focus and the popout hand-off; IPC `meander.keys` (`meander keys ...`) |
 
 ### 3. Engines: one owner at a time
@@ -84,6 +84,10 @@ Every Meander `IpcHandler` target is `meander.<name>` (`meander.main`, `meander.
 
 ### 5. Never touch what isn't ours
 
+- No telemetry: upstream's `DailyPing` and its settings row stay out.
+- Upstream's self-updater engine stays out: `Updater.qml` is a small wrapper over `scripts/updater.py`, and updating runs `meander update` in a terminal.
+- The community preset store is Serpantinum's: its names in `CommunityPresets.qml` (`serpantinum-preset`, the API, `serpantinum://`) must survive the rename sed. The link handler is registered only once the Community page is opened.
+- Bluetooth pairing prompts (`network.bluetooth.pairingAgent`) default to off: Omarchy runs its own agent.
 - Wallpaper folders are Omarchy's theme backgrounds: read only (upstream converted and deleted `.webp` sources; that code is gone -- keep it gone).
 - App theming (`apptheme.py`) defaults to no apps; Omarchy themes them.
 - No writes under `$OMARCHY_PATH`, no edits to the user's Hyprland files (only the optional snippets they load themselves).
