@@ -357,7 +357,8 @@
           "title": "Ön ayarları içe ve dışa aktar"
         },
         "system": {
-          "christmas": "Noel"
+          "christmas": "Noel",
+          "default": "Varsayılan"
         },
         "share": {
           "done": "Hazır ayar dışa aktarıldı",

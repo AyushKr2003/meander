@@ -357,7 +357,8 @@
           "dialog": "Izvezi predložak"
         },
         "system": {
-          "christmas": "Božić"
+          "christmas": "Božić",
+          "default": "Zadano"
         },
         "share": {
           "done": "Predložak izvezen",

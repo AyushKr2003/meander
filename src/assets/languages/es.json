@@ -357,7 +357,8 @@
           "title": "Importar y exportar preajustes"
         },
         "system": {
-          "christmas": "Navidad"
+          "christmas": "Navidad",
+          "default": "Predeterminado"
         },
         "share": {
           "done": "Preajuste exportado",

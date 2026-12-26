@@ -357,7 +357,8 @@
           "title": "Voorinstellingen importeren en exporteren"
         },
         "system": {
-          "christmas": "Kerstmis"
+          "christmas": "Kerstmis",
+          "default": "Standaard"
         },
         "share": {
           "done": "Preset geëxporteerd",

@@ -357,7 +357,8 @@
           "title": "프리셋 가져오기 및 내보내기"
         },
         "system": {
-          "christmas": "크리스마스"
+          "christmas": "크리스마스",
+          "default": "기본값"
         },
         "share": {
           "done": "프리셋을 내보냈습니다",

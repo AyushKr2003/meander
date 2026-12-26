@@ -357,7 +357,8 @@
           "title": "匯入與匯出預設"
         },
         "system": {
-          "christmas": "聖誕節"
+          "christmas": "聖誕節",
+          "default": "預設"
         },
         "share": {
           "done": "預設已匯出",

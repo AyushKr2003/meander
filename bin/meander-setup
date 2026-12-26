@@ -13,6 +13,7 @@
 #   update                         pull the source (git) and reinstall
 #   upstream [--log]               how far Meander is behind Serpantinum (upstream.json
 #                                  vs. the latest release and master; --log lists commits)
+#   defaults                       print the settings a first install writes (JSON)
 #   uninstall [--purge]            disable and remove (--purge: settings too)
 #
 # Every change to ~/.config/omarchy/shell.json is recorded in
@@ -131,11 +132,9 @@ desktop_icon() {
     echo "$id"
 }
 
-# First run only: upstream's defaults, tuned for Omarchy. An existing
-# settings.json is never touched.
-install_settings() {
-    [[ -f $SETTINGS ]] && { c_ok "keeping your settings ($SETTINGS)"; return 0; }
-    mkdir -p "$(dirname "$SETTINGS")"
+# Upstream's defaults, tuned for Omarchy, on stdout. Also what the "Default"
+# settings preset applies (src/scripts/core/presets.py).
+default_settings() {
     local font term browser files_id
     font=$(omarchy-font-current 2>/dev/null || echo "JetBrainsMono Nerd Font")
     term=$(omarchy-default-terminal 2>/dev/null | sed 's/\.desktop$//' || true)
@@ -160,7 +159,14 @@ install_settings() {
             {name: "Terminal", desktop_id: $term, icon: $termIcon},
             {name: "Browser", desktop_id: $browser, icon: $browserIcon},
             {name: "Files", desktop_id: $files, icon: $filesIcon}
-          ]' "$SRC/config/meander/settings.json" > "$SETTINGS"
+          ]' "$SRC/config/meander/settings.json"
+}
+
+# First run only: an existing settings.json is never touched.
+install_settings() {
+    [[ -f $SETTINGS ]] && { c_ok "keeping your settings ($SETTINGS)"; return 0; }
+    mkdir -p "$(dirname "$SETTINGS")"
+    default_settings > "$SETTINGS"
     c_ok "wrote default settings ($SETTINGS)"
 }
 
@@ -406,6 +412,7 @@ case "$cmd" in
     doctor) do_doctor ;;
     update) do_update ;;
     upstream) do_upstream "${1:-}" ;;
+    defaults) default_settings ;;
     uninstall) do_uninstall "${1:-}" ;;
     -h|--help|help|"") sed -n '2,21p' "$SELF" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command: $cmd (try --help)" ;;

@@ -357,7 +357,8 @@
           "title": "Importa ed esporta preset"
         },
         "system": {
-          "christmas": "Natale"
+          "christmas": "Natale",
+          "default": "Predefinito"
         },
         "share": {
           "done": "Preset esportato",

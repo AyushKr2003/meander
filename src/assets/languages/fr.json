@@ -357,7 +357,8 @@
           "title": "Importer et exporter les préréglages"
         },
         "system": {
-          "christmas": "Noël"
+          "christmas": "Noël",
+          "default": "Par défaut"
         },
         "share": {
           "done": "Préréglage exporté",

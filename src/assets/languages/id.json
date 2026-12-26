@@ -357,7 +357,8 @@
           "title": "Impor dan ekspor preset"
         },
         "system": {
-          "christmas": "Natal"
+          "christmas": "Natal",
+          "default": "Bawaan"
         },
         "share": {
           "done": "Preset diekspor",

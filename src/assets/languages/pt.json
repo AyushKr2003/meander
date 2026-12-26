@@ -357,7 +357,8 @@
           "title": "Importar e exportar predefinições"
         },
         "system": {
-          "christmas": "Natal"
+          "christmas": "Natal",
+          "default": "Padrão"
         },
         "share": {
           "done": "Predefinição exportada",

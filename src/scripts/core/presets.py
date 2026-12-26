@@ -9,12 +9,18 @@
     delete   remove PRESET_PATH and the screenshots it uses
 
 Every mode but `widgets` ends by listing.
+
+A preset with "reset": true (the built-in Default) holds no settings of its
+own: listing it fills in what a first install writes (`meander-setup defaults`)
+and a background of the current Omarchy theme.
 """
 import json
 import os
+import subprocess
 import sys
 
 LAYERS = ("bar", "dock", "widgets", "lockscreen", "lockpanel")
+BACKGROUNDS = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".mp4", ".m4v", ".mov", ".webm", ".mkv", ".avi")
 
 
 class Failure(Exception):
@@ -82,11 +88,43 @@ def created(preset):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else 0
 
 
+def theme_background():
+    """The background shown now if the theme's own, else the theme's first (as omarchy-theme-bg-next)."""
+    state = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "omarchy/current")
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    try:
+        with open(os.path.join(state, "theme.name"), encoding="utf-8") as f:
+            theme = f.read().strip()
+    except OSError:
+        theme = ""
+    files = []
+    for folder in (os.path.join(config, "omarchy/backgrounds", theme) if theme else "", os.path.join(state, "theme/backgrounds")):
+        files += [os.path.join(folder, n) for n in (names(folder, "") if folder else [])
+                  if n.lower().endswith(BACKGROUNDS)]
+    current = os.path.realpath(os.path.join(state, "background"))
+    return next((f for f in files if os.path.realpath(f) == current), min(files, default=""))
+
+
+def first_install(preset):
+    setup = os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../../bin/meander-setup")
+    try:
+        out = subprocess.run([setup, "defaults"], capture_output=True, text=True, timeout=20, check=True).stdout
+        settings = json.loads(out)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print("meander-core: no first-install settings: %s" % e, file=sys.stderr)
+        return None
+    return dict(preset, settings=settings, wallpaperFile=theme_background())
+
+
 def listing(folder):
     out = []
     for name in names(folder, ".json"):
         preset = load(os.path.join(folder, name))
         if isinstance(preset, dict) and isinstance(preset.get("settings"), dict):
+            if preset.get("reset") is True:
+                preset = first_install(preset)
+                if preset is None:
+                    continue
             preset["id"] = name[:-len(".json")]
             out.append(preset)
     return sorted(out, key=created)

@@ -1697,7 +1697,8 @@
           "title": "Importuj i eksportuj presety"
         },
         "system": {
-          "christmas": "Boże Narodzenie"
+          "christmas": "Boże Narodzenie",
+          "default": "Domyślne"
         },
         "share": {
           "done": "Preset wyeksportowany",

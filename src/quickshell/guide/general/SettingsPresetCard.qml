@@ -22,7 +22,7 @@ Rectangle {
     readonly property var settings: modelData.settings || {}
     readonly property var snapshot: modelData.snapshot || null
     readonly property var themeSettings: settings.theme || {}
-    readonly property var presetPalette: modelData.palette || themeSettings.colors || {}
+    readonly property var presetPalette: modelData.palette || (modelData.reset === true ? ThemeBackend.omarchyPalette : null) || themeSettings.colors || {}
 
     function paletteColor(key, fallback) {
         return presetPalette[key] ? presetPalette[key] : fallback;

@@ -4,6 +4,12 @@ What changed in each version of Meander, newest first. Versions are the ones in 
 
 Meander's version is the Serpantinum release it is built on plus a port revision: `2.4.2-1` is the first Meander release on Serpantinum 2.4.2, `2.4.2-2` a Meander-only change on the same base, and `2.4.3-1` the first release after merging Serpantinum 2.4.3. `upstream.json` holds the exact upstream commit; `meander upstream` shows how far behind Serpantinum's latest release and master it is.
 
+## 2.7.4-3 - 2026-12-26
+
+### Added
+- **presets**: a built-in "Default" preset that brings back the look of a first install: default bar and dock, the Omarchy theme's colours and wallpaper, no desktop widgets, the default lock screen layout. Language, avatar, location and screenshot folder stay
+- **setup**: `meander-setup defaults` prints the settings a first install writes
+
 ## 2.7.4-2 - 2026-12-26
 
 ### Added

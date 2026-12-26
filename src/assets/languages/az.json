@@ -357,7 +357,8 @@
           "title": "Hazır ayarları idxal və ixrac et"
         },
         "system": {
-          "christmas": "Milad"
+          "christmas": "Milad",
+          "default": "Standart"
         },
         "share": {
           "done": "Hazır ayar ixrac edildi",

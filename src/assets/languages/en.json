@@ -357,7 +357,8 @@
           "dialog": "Export preset"
         },
         "system": {
-          "christmas": "Christmas"
+          "christmas": "Christmas",
+          "default": "Default"
         },
         "share": {
           "done": "Preset exported",

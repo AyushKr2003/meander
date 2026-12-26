@@ -357,7 +357,8 @@
           "title": "Voreinstellungen importieren und exportieren"
         },
         "system": {
-          "christmas": "Weihnachten"
+          "christmas": "Weihnachten",
+          "default": "Standard"
         },
         "share": {
           "done": "Preset exportiert",

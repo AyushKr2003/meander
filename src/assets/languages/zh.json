@@ -357,7 +357,8 @@
           "title": "导入和导出预设"
         },
         "system": {
-          "christmas": "圣诞节"
+          "christmas": "圣诞节",
+          "default": "默认"
         },
         "share": {
           "done": "预设已导出",

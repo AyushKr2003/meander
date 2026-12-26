@@ -734,11 +734,15 @@ GuideTab {
         if (preset) preset = (preset.isSystem ? systemPresets : presets).find(p => p.id === preset.id) || preset;
         if (!preset || !preset.settings) return;
         abortAllCaptures();
-        let settings = preset.isSystem ? CommunityPresets.mergeSettings(Config.rawSettings || {}, preset.settings) : preset.settings;
+        // Meander: the built-in Default replaces everything (merging would keep
+        // the styles of the look being left), except what is about the user.
+        let reset = preset.isSystem && preset.reset === true;
+        let settings = reset ? firstInstallSettings(preset.settings) : preset.isSystem ? CommunityPresets.mergeSettings(Config.rawSettings || {}, preset.settings) : preset.settings;
         if (preset.isSystem && preset.notificationSound && systemAssetsDir !== "") {
             settings = CommunityPresets.mergeSettings(settings, { "notifications": { "soundFile":systemAssetsDir + "/" + preset.notificationSound } });
         }
-        let finalSettings = CommunityPresets.withLocalMachineSettings(CommunityPresets.withInstalledDockApps(settings));
+        let finalSettings = CommunityPresets.withInstalledDockApps(settings);
+        if (!reset) finalSettings = CommunityPresets.withLocalMachineSettings(finalSettings);
 
         let wallEntries = [];
         let walls = preset.wallpapers || {};
@@ -763,6 +767,8 @@ GuideTab {
             if (screen) list = CommunityPresets.fitWidgets(list, preset, preset.settings, screen);
             widgetEntries.push({ mon: mon, list: list });
         }
+
+        if (reset) Quickshell.screens.forEach(s => widgetEntries.push({ mon: s.name.replace(/[^a-zA-Z0-9_-]/g, "_"), list: [] }));
 
         let lockData = preset.lockscreen || null;
 
@@ -794,7 +800,25 @@ GuideTab {
                 CommunityPresets.applyLockscreen(lockData);
             });
         }
+        if (reset) {
+            stages.push(function() {
+                LockLayoutStore.applyDefaults();
+                LockLayoutStore.saveNow();
+            });
+        }
         CommunityPresets.runStaged(stages);
+    }
+
+    function firstInstallSettings(defaults) {
+        let next = JSON.parse(JSON.stringify(defaults));
+        let current = Config.rawSettings || {};
+        let general = current.general || {};
+        next.general = next.general || {};
+        ["language", "avatarPath", "location"].forEach(key => {
+            if (general[key] !== undefined) next.general[key] = general[key];
+        });
+        if (current.screenshotDir !== undefined) next.screenshotDir = current.screenshotDir;
+        return next;
     }
 
     Process {
@@ -806,7 +830,7 @@ GuideTab {
                     let res = JSON.parse(this.text.trim() || "[]");
                     let list = (Array.isArray(res) ? res : []).map(p => Object.assign({}, p, {
                         isSystem: true,
-                        wallpaperFile: p.wallpaper ? (presetsTabRoot.systemAssetsDir + "/" + p.wallpaper) : ""
+                        wallpaperFile: p.wallpaper ? (presetsTabRoot.systemAssetsDir + "/" + p.wallpaper) : (p.wallpaperFile || "")
                     }));
                     presetsTabRoot.applySystemPresetsList(list);
                     PresetsCache.systemPresets = list;
@@ -940,7 +964,10 @@ GuideTab {
             onFileSelected: function(filePath, fileName) {
                 if (!presetsTabRoot.exportTarget) return;
                 let dest = /\.json$/i.test(filePath) ? filePath : filePath + ".json";
-                exportProc.command = ["bash", "-c", "jq \"$2\" \"$1\" > \"$3\"", "_", presetsTabRoot.presetDir(presetsTabRoot.exportTarget) + "/" + presetsTabRoot.exportTarget.id + ".json", presetsTabRoot.stripPresetFilter, dest];
+                // Meander: Default's settings are filled in on listing, its file has none.
+                if (presetsTabRoot.exportTarget.reset === true)
+                    exportProc.command = ["bash", "-c", "jq \"$2 | del(.reset, .isSystem, .wallpaperFile, .id)\" <<< \"$1\" > \"$3\"", "_", JSON.stringify(presetsTabRoot.exportTarget), presetsTabRoot.stripPresetFilter, dest];
+                else exportProc.command = ["bash", "-c", "jq \"$2\" \"$1\" > \"$3\"", "_", presetsTabRoot.presetDir(presetsTabRoot.exportTarget) + "/" + presetsTabRoot.exportTarget.id + ".json", presetsTabRoot.stripPresetFilter, dest];
                 exportProc.running = true;
             }
             onClosed: Qt.callLater(function() {

@@ -357,7 +357,8 @@
           "title": "Nhập và xuất cấu hình sẵn"
         },
         "system": {
-          "christmas": "Giáng sinh"
+          "christmas": "Giáng sinh",
+          "default": "Mặc định"
         },
         "share": {
           "done": "Đã xuất cài đặt sẵn",
